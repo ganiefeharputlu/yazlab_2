@@ -11,11 +11,26 @@ SUMO (TraCI) → Kafka producer → Kafka → Spark Streaming → ClickHouse →
 
 ## Çalıştırma
 
-Çalıştırma adımları proje ilerledikçe eklenecektir.
+Gereksinimler: Docker Desktop (açık ve çalışır durumda), Git, Python 3.12.
 
 ```bash
-docker compose up
+git clone https://github.com/ganiefeharputlu/yazlab_2.git
+cd yazlab_2
+cp .env.example .env      # isteğe bağlı: varsayılanlar zaten compose dosyasında var
+docker compose up -d
 ```
+
+İlk çalıştırmada Docker imajları ve Grafana'nın ClickHouse eklentisi indirilir (internet gerekir).
+Durdurmak için `docker compose down`; verilerle birlikte sıfırlamak için `docker compose down -v`.
+
+| Servis | Adres | Not |
+|---|---|---|
+| Kafka (bilgisayardan) | `localhost:9094` | Konteynerler arası: `kafka:9092` |
+| ClickHouse (HTTP) | `http://localhost:8123` | Veritabanı `traffic`; tablolar `clickhouse/init.sql` |
+| Grafana | `http://localhost:3000` | Geliştirme ortamı girişi `.env.example` içinde |
+
+Spark, SUMO ve karar servisi eklendikçe bu bölüm güncellenecektir.
+Gerçek producer hazır olana kadar test verisi için [tools/fake_producer](tools/fake_producer/README.md) kullanılabilir.
 
 ## Kullanılan Araçlar
 
