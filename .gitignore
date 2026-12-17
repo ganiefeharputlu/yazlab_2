@@ -5,3 +5,6 @@ __pycache__/
 *.log
 .idea/
 .vscode/
+
+# Sahte veriyle üretilen analiz çıktıları (rapora girmez)
+analysis/output_fake/
