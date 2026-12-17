@@ -27,7 +27,7 @@ Durdurmak için `docker compose down`; verilerle birlikte sıfırlamak için `do
 |---|---|---|
 | Kafka (bilgisayardan) | `localhost:9094` | Konteynerler arası: `kafka:9092` |
 | ClickHouse (HTTP) | `http://localhost:8123` | Veritabanı `traffic`; tablolar `clickhouse/init.sql` |
-| Grafana | `http://localhost:3000` | Geliştirme ortamı girişi `.env.example` içinde |
+| Grafana | `http://localhost:3000` | Geliştirme ortamı girişi `.env.example` içinde; ayrıntı [grafana/README.md](grafana/README.md) |
 | Spark | (adres yok) | Log: `docker logs -f spark`; ayrıntı [spark/README.md](spark/README.md) |
 
 SUMO ve karar servisi eklendikçe bu bölüm güncellenecektir.
