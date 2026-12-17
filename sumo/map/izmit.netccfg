@@ -1,0 +1,25 @@
+<configuration>
+    <input>
+        <osm-files value="izmit.osm.xml"/>
+    </input>
+    <output>
+        <output-file value="izmit.net.xml"/>
+        <output.street-names value="true"/>
+    </output>
+    <edge_removal>
+        <keep-edges.by-vclass value="passenger"/>
+        <keep-edges.in-geo-boundary value="29.949,40.7635,29.9595,40.7695"/>
+        <remove-edges.isolated value="true"/>
+    </edge_removal>
+    <processing>
+        <geometry.remove value="true"/>
+    </processing>
+    <junctions>
+        <junctions.join value="true"/>
+    </junctions>
+    <tls_building>
+        <tls.guess-signals value="true"/>
+        <tls.join value="true"/>
+        <tls.default-type value="static"/>
+    </tls_building>
+</configuration>
