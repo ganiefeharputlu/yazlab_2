@@ -1,0 +1,12 @@
+# Grafana açılırken /var/lib/grafana/dashboards klasöründeki dashboard dosyalarını otomatik yükler.
+apiVersion: 1
+
+providers:
+  - name: trafik-kontrol
+    folder: Trafik Kontrol
+    type: file
+    disableDeletion: false
+    allowUiUpdates: true          # arayüzde denemek serbest; kalıcı değişiklik JSON dosyasına yazılmalı
+    updateIntervalSeconds: 10     # dosya değişince 10 sn içinde yeniden yüklenir
+    options:
+      path: /var/lib/grafana/dashboards
