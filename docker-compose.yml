@@ -53,6 +53,32 @@ services:
       timeout: 5s
       retries: 12
 
+  # ---- Grafana: verileri grafik olarak gösteren "izleme ekranı" ----
+  grafana:
+    image: ${GRAFANA_IMAGE:-grafana/grafana:13.3.3}
+    container_name: grafana
+    depends_on:
+      clickhouse:
+        condition: service_healthy
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin_dev}
+      GF_PLUGINS_PREINSTALL_SYNC: grafana-clickhouse-datasource   # ekran açılmadan önce kurulur (ilk seferde internet gerekir)
+      # datasource ayar dosyasında kullanılan değerler
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_dev}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
   # ---- Topic'leri bir kez oluşturup kapanan yardımcı servis ----
   kafka-init:
     image: ${KAFKA_IMAGE:-apache/kafka:4.3.2}
@@ -71,3 +97,4 @@ services:
 
 volumes:
   clickhouse_data:
+  grafana_data:
