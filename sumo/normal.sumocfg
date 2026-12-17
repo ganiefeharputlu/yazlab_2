@@ -1,0 +1,13 @@
+<configuration>
+    <input>
+        <net-file value="map/izmit.net.xml"/>
+        <route-files value="scenarios/normal.rou.xml"/>
+    </input>
+    <time>
+        <begin value="0"/>
+        <end value="3600"/>
+    </time>
+    <random_number>
+        <seed value="1"/>
+    </random_number>
+</configuration>
