@@ -13,13 +13,16 @@ CREATE TABLE IF NOT EXISTS traffic.traffic_metrics
     mode            LowCardinality(String),   -- fixed / adaptive
     seed            UInt16,
     intersection_id LowCardinality(String),   -- K1, K2, K3
-    queue_length    Float32,                  -- kuyruktaki (duran) araç sayısı
-    avg_wait_time   Float32,                  -- ortalama bekleme süresi (sn)
-    avg_speed       Float32,                  -- ortalama hız (m/sn)
-    occupancy       Float32,                  -- doluluk (0-1)
-    vehicle_count   UInt32,
-    record_count    UInt32,                   -- pencerede işlenen kayıt sayısı
-    processed_at    DateTime64(3)             -- Spark'ın özeti ürettiği an
+    -- Aşağıdaki göstergeler kavşağın şeritleri ve penceredeki saniyeler üzerinden ortalamadır
+    queue_length      Float32,                -- şerit başına ortalama kuyruk (duran araç sayısı)
+    max_queue_length  UInt32,                 -- penceredeki en uzun tek şerit kuyruğu
+    avg_wait_time     Float32,                -- şerit başına ortalama bekleme süresi (sn)
+    avg_speed         Float32,                -- ortalama hız (m/sn)
+    occupancy         Float32,                -- ortalama doluluk (0-1)
+    avg_vehicle_count Float32,                -- şerit başına ortalama araç sayısı
+    record_count      UInt32,                 -- pencerede işlenen kayıt sayısı
+    last_event_time   DateTime64(3),          -- penceredeki en son ham verinin üretilme anı (producer saati)
+    processed_at      DateTime64(3)           -- Spark'ın özeti ürettiği an
 )
 ENGINE = MergeTree
 ORDER BY (run_id, intersection_id, window_start);
