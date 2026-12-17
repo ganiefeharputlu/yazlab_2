@@ -533,6 +533,201 @@
         },
         "overrides": []
       }
+    },
+    {
+      "id": 10,
+      "type": "stat",
+      "title": "Uçtan uca gecikme (ort.)",
+      "description": "Verinin SUMO'dan üretilmesinden kararın uygulanmasına kadar geçen ortalama süre (latency_log)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT avg(e2e_latency_ms) AS value FROM traffic.latency_log WHERE run_id = '${run_id}'",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "decimals": 0,
+          "noValue": "karar verisi yok",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 15000
+              },
+              {
+                "color": "red",
+                "value": 30000
+              }
+            ]
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Spark işleme gecikmesi",
+      "description": "Penceredeki son verinin üretilmesinden özetin yazılmasına kadar geçen süre",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 28,
+        "w": 9,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT window_end AS time, intersection_id, dateDiff('millisecond', last_event_time, processed_at) / 1000 AS value FROM traffic.traffic_metrics WHERE $__timeFilter(window_end) AND run_id = '${run_id}' ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "decimals": 1,
+          "displayName": "${__field.labels.intersection_id}",
+          "custom": {
+            "showPoints": "never",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "İşlenen kayıt / saniye",
+      "description": "Spark'ın her mikro-grupta saniyede işlediği kayıt sayısı (veri akışının sürekliliği)",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 28,
+        "w": 9,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 0,
+          "queryType": "timeseries",
+          "rawSql": "SELECT ts AS time, records_per_second AS value FROM traffic.pipeline_stats WHERE $__timeFilter(ts) ORDER BY time",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "custom": {
+            "showPoints": "never",
+            "lineWidth": 2
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 13,
+      "type": "table",
+      "title": "Karar günlüğü (son 20)",
+      "description": "Karar servisinin plan değişikliği kayıtları",
+      "datasource": {
+        "type": "grafana-clickhouse-datasource",
+        "uid": "clickhouse-traffic"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 33,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "grafana-clickhouse-datasource",
+            "uid": "clickhouse-traffic"
+          },
+          "editorType": "sql",
+          "format": 1,
+          "queryType": "table",
+          "rawSql": "SELECT decided_at AS `Zaman`, intersection_id AS `Kavşak`, level AS `Seviye`, from_program AS `Önceki plan`, to_program AS `Yeni plan`, reason AS `Sebep` FROM traffic.signal_decisions WHERE run_id = '${run_id}' ORDER BY decided_at DESC LIMIT 20",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      }
     }
   ]
 }
