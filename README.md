@@ -32,6 +32,7 @@ Durdurmak için `docker compose down`; verilerle birlikte sıfırlamak için `do
 
 SUMO ve karar servisi eklendikçe bu bölüm güncellenecektir.
 Gerçek producer hazır olana kadar test verisi için [tools/fake_producer](tools/fake_producer/README.md) kullanılabilir.
+Deney sonuçlarının tablo ve grafikleri için: [analysis/README.md](analysis/README.md).
 
 ## Kullanılan Araçlar
 
