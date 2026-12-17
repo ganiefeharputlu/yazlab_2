@@ -79,6 +79,33 @@ services:
       timeout: 5s
       retries: 12
 
+  # ---- Spark: ham notları okuyup pencere özetleri çıkaran "analist" ----
+  spark:
+    build: ./spark
+    image: yazlab-spark
+    container_name: spark
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+    restart: on-failure
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
+      WINDOW_DURATION: ${WINDOW_DURATION:-10 seconds}
+      SLIDE_DURATION: ${SLIDE_DURATION:-10 seconds}
+      WATERMARK: ${WATERMARK:-5 seconds}
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_PORT: 8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_dev}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+    volumes:
+      - spark_ivy:/tmp/.ivy    # Kafka bağlayıcı kütüphanesi bir kez inip burada kalır
+
   # ---- Topic'leri bir kez oluşturup kapanan yardımcı servis ----
   kafka-init:
     image: ${KAFKA_IMAGE:-apache/kafka:4.3.2}
@@ -98,3 +125,4 @@ services:
 volumes:
   clickhouse_data:
   grafana_data:
+  spark_ivy:
