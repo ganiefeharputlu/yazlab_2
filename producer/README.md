@@ -44,6 +44,19 @@ $env:DRY_RUN="1"; $env:SPEED="0"; python producer/producer.py
 koşarsa bir saatlik trafik birkaç saniyede biter ve hepsi tek pencereye düşer. `SPEED=5` ile
 10 saniyelik bir Spark penceresi 50 simülasyon saniyesini kapsar, bir saatlik koşu 12 dakika sürer.
 
+## Adaptif mod
+
+`CONTROL_MODE=adaptive` ile producer ayrıca `signal.decisions` topic'ini dinler. Karar servisinin
+verdiği plan değişikliğini (`sabit` ↔ `ana_yol`) bir sonraki simülasyon adımında SUMO'da uygular ve
+ClickHouse'a `signal_decisions` ile `latency_log` satırlarını yazar. Her koşu `sabit` planla başlar.
+
+```powershell
+# 1. terminal
+cd controller; python service.py
+# 2. terminal
+$env:SCENARIO="yogun"; $env:CONTROL_MODE="adaptive"; python producer/producer.py
+```
+
 ## Gönderilen mesaj
 
 Her şerit için bir kayıt; şerit adı `<kavşak>_<geldiği yön>_<şerit no>` biçimindedir

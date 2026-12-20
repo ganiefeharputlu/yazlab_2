@@ -51,6 +51,14 @@ def main():
     lane_map = build_lane_map(intersections)
     kafka = make_kafka_producer()
 
+    # Her koşu sabit planla başlar; adaptif modda planı karar servisi değiştirir
+    for info in intersections.values():
+        traci.trafficlight.setProgram(info["tls_id"], config.FIXED_PROGRAM)
+    applier = None
+    if config.CONTROL_MODE == "adaptive" and kafka is not None:
+        from decisions import DecisionApplier
+        applier = DecisionApplier(intersections)
+
     print(f"run_id={config.RUN_ID} | senaryo={config.SCENARIO} | mod={config.CONTROL_MODE} | "
           f"seed={config.SEED} | hiz={config.SPEED}x | kafka={'YOK (deneme)' if kafka is None else config.KAFKA_BOOTSTRAP}")
     for name, lanes in lane_map.items():
@@ -76,6 +84,8 @@ def main():
                     sent += 1
             if kafka is not None:
                 kafka.poll(0)
+            if applier is not None:
+                applier.poll_and_apply(sim_time)
 
             if sim_time % 300 == 0:
                 print(f"t={sim_time:.0f} sn | gonderilen kayit={sent}", flush=True)
@@ -88,8 +98,11 @@ def main():
     finally:
         if kafka is not None:
             kafka.flush(10)
+        if applier is not None:
+            applier.close()
         traci.close()
-    print(f"Bitti: {sent} kayit, {time.time() - wall_start:.0f} sn surdu.")
+    applied = f", {applier.applied} karar uygulandi" if applier is not None else ""
+    print(f"Bitti: {sent} kayit{applied}, {time.time() - wall_start:.0f} sn surdu.")
 
 
 if __name__ == "__main__":

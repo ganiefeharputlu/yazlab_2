@@ -24,6 +24,17 @@ SPEED = float(os.getenv("SPEED", "5"))
 # Kafka
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9094")
 TOPIC_RAW = os.getenv("TOPIC_RAW", "traffic.raw")
+TOPIC_DECISIONS = os.getenv("TOPIC_DECISIONS", "signal.decisions")
+
+# Sinyal planları (sumo/tls_plans.add.xml)
+FIXED_PROGRAM = os.getenv("FIXED_PROGRAM", "sabit")
+
+# ClickHouse: uygulanan kararlar ve gecikme kaydı için (docker compose ile aynı varsayılanlar)
+CLICKHOUSE_HOST = os.getenv("CLICKHOUSE_HOST", "localhost")
+CLICKHOUSE_PORT = int(os.getenv("CLICKHOUSE_HTTP_PORT", "8123"))
+CLICKHOUSE_USER = os.getenv("CLICKHOUSE_USER", "traffic")
+CLICKHOUSE_PASSWORD = os.getenv("CLICKHOUSE_PASSWORD", "traffic_dev")
+CLICKHOUSE_DB = os.getenv("CLICKHOUSE_DB", "traffic")
 
 # 1 ise Kafka'ya göndermez, örnek kayıtları ekrana yazar (deneme için)
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
