@@ -1,7 +1,8 @@
 <configuration>
     <input>
         <net-file value="map/izmit.net.xml"/>
-        <route-files value="scenarios/yan_yol.rou.xml"/>
+        <route-files value="scenarios/normal.rou.xml"/>
+        <additional-files value="tls_plans.add.xml,scenarios/kapasite_azalmasi.add.xml"/>
     </input>
     <time>
         <begin value="0"/>

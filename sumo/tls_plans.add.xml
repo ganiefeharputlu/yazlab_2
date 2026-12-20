@@ -1,0 +1,40 @@
+<additional>
+    <!-- Ana yola oncelik: ana yol ~60 sn, yan yol ~22 sn yesil -->
+    <tlLogic id="cluster_10760116875_2164282771" type="static" programID="ana_yol" offset="0"> <!-- K1 -->
+        <phase duration="60" state="GGGGGrrr"/>
+        <phase duration="3" state="yyyyyrrr"/>
+        <phase duration="24" state="rrrrrGGG"/>
+        <phase duration="3" state="rrrrryyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2043023758_2161447954_6518077559_6518077561_#6more" type="static" programID="ana_yol" offset="0"> <!-- K2 -->
+        <phase duration="57" state="GGGrrrGGggrr"/>
+        <phase duration="6" state="yyyrrryyyyrr"/>
+        <phase duration="21" state="rrrGGgrrrrGg"/>
+        <phase duration="6" state="rrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965_#4more" type="static" programID="ana_yol" offset="0"> <!-- K3 -->
+        <phase duration="57" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="21" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+    <!-- Sabit plan: netconvert varsayilanin aynisi (esit yesil). EN SONDA olmali: SUMO son yuklenen plani aktif yapar -->
+    <tlLogic id="cluster_10760116875_2164282771" type="static" programID="sabit" offset="0"> <!-- K1 -->
+        <phase duration="42" state="GGGGGrrr"/>
+        <phase duration="3" state="yyyyyrrr"/>
+        <phase duration="42" state="rrrrrGGG"/>
+        <phase duration="3" state="rrrrryyy"/>
+    </tlLogic>
+    <tlLogic id="cluster_2043023758_2161447954_6518077559_6518077561_#6more" type="static" programID="sabit" offset="0"> <!-- K2 -->
+        <phase duration="39" state="GGGrrrGGggrr"/>
+        <phase duration="6" state="yyyrrryyyyrr"/>
+        <phase duration="39" state="rrrGGgrrrrGg"/>
+        <phase duration="6" state="rrryyyrrrryy"/>
+    </tlLogic>
+    <tlLogic id="cluster_1823532836_2161447957_2161447964_2161447965_#4more" type="static" programID="sabit" offset="0"> <!-- K3 -->
+        <phase duration="39" state="GGGggrrrrGGGggrrrr"/>
+        <phase duration="6" state="yyyyyrrrryyyyyrrrr"/>
+        <phase duration="39" state="rrrrrGGggrrrrrGGgg"/>
+        <phase duration="6" state="rrrrryyyyrrrrryyyy"/>
+    </tlLogic>
+</additional>

@@ -1,0 +1,9 @@
+<additional>
+    <!-- 900-2700 sn: K2 bati girisinde (Gazi Mustafa Kemal Blv.) sag serit kapali.
+         Araclar sol seride gecmek zorunda kalir; kaza ya da yol calismasi gibi. -->
+    <rerouter id="kapasite_K2" edges="193786250#4">
+        <interval begin="900" end="2700">
+            <closingLaneReroute id="193786250#4_0" disallow="passenger"/>
+        </interval>
+    </rerouter>
+</additional>

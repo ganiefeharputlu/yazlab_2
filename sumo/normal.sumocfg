@@ -2,6 +2,7 @@
     <input>
         <net-file value="map/izmit.net.xml"/>
         <route-files value="scenarios/normal.rou.xml"/>
+        <additional-files value="tls_plans.add.xml"/>
     </input>
     <time>
         <begin value="0"/>
