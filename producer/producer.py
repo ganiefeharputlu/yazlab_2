@@ -13,10 +13,11 @@ import traci
 
 import config
 from lanes import build_lane_map, load_intersections
+from summary import append_csv, build_summary, insert_clickhouse
 
 
 def make_kafka_producer():
-    if config.DRY_RUN:
+    if not config.KAFKA_ENABLED:
         return None
     from confluent_kafka import Producer
     return Producer({"bootstrap.servers": config.KAFKA_BOOTSTRAP, "linger.ms": 50})
@@ -46,8 +47,12 @@ def lane_record(intersection, tls_id, sumo_lane, lane_name, sim_time, now_ms):
 
 def main():
     intersections = load_intersections(config.INTERSECTIONS_FILE)
+    raw_dir = config.RESULTS_DIR / "raw" / config.RUN_ID
+    raw_dir.mkdir(parents=True, exist_ok=True)
+    tripinfo = raw_dir / "tripinfo.xml"
     traci.start([config.SUMO_BINARY, "-c", str(config.SUMO_CFG),
-                 "--seed", str(config.SEED), "--no-step-log"])
+                 "--seed", str(config.SEED), "--no-step-log", "--no-warnings",
+                 "--tripinfo-output", str(tripinfo)])
     lane_map = build_lane_map(intersections)
     kafka = make_kafka_producer()
 
@@ -65,6 +70,7 @@ def main():
         print(f"  {name}: {', '.join(n for _, n in lanes)}")
 
     sent = 0
+    halting_total = 0          # koşu sonu ortalama kuyruk için
     wall_start = time.time()
     try:
         while traci.simulation.getTime() < config.DURATION_S:
@@ -76,11 +82,11 @@ def main():
                 tls_id = intersections[name]["tls_id"]
                 for sumo_lane, lane_name in lanes:
                     record = lane_record(name, tls_id, sumo_lane, lane_name, sim_time, now_ms)
-                    if kafka is None:
-                        if sim_time % 300 == 0:
-                            print(json.dumps(record, ensure_ascii=False))
-                    else:
+                    halting_total += record["halting_count"]
+                    if kafka is not None:
                         kafka.produce(config.TOPIC_RAW, key=name, value=json.dumps(record))
+                    elif config.DRY_RUN and sim_time % 300 == 0:
+                        print(json.dumps(record, ensure_ascii=False))
                     sent += 1
             if kafka is not None:
                 kafka.poll(0)
@@ -103,6 +109,19 @@ def main():
         traci.close()
     applied = f", {applier.applied} karar uygulandi" if applier is not None else ""
     print(f"Bitti: {sent} kayit{applied}, {time.time() - wall_start:.0f} sn surdu.")
+
+    # Koşu sonu özeti (sadece simülasyon tam süre koştuysa)
+    if traci_finished(sent, lane_map):
+        row = build_summary(tripinfo, halting_total / max(sent, 1))
+        append_csv(row, config.RESULTS_DIR / "runs.csv")
+        if config.SUMMARY_TO_CLICKHOUSE and not config.DRY_RUN:
+            insert_clickhouse(row)
+        print("Ozet:", row, flush=True)
+
+
+def traci_finished(sent, lane_map):
+    lanes_per_step = sum(len(v) for v in lane_map.values())
+    return sent >= lanes_per_step * config.DURATION_S
 
 
 if __name__ == "__main__":

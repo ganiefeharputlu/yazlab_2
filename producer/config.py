@@ -38,3 +38,10 @@ CLICKHOUSE_DB = os.getenv("CLICKHOUSE_DB", "traffic")
 
 # 1 ise Kafka'ya göndermez, örnek kayıtları ekrana yazar (deneme için)
 DRY_RUN = os.getenv("DRY_RUN", "0") == "1"
+# 0 ise Kafka'ya göndermez ve ekrana da yazmaz (sabit zamanlı deney koşuları için: kontrol yok, hat gerekmez)
+KAFKA_ENABLED = os.getenv("KAFKA_ENABLED", "1") == "1" and not DRY_RUN
+
+# Koşu sonu çıktıları: results/runs.csv (özet) ve results/raw/<run_id>/ (SUMO çıktıları)
+RESULTS_DIR = Path(os.getenv("RESULTS_DIR", ROOT / "results"))
+# 0 ise koşu özeti ClickHouse'a yazılmaz
+SUMMARY_TO_CLICKHOUSE = os.getenv("SUMMARY_TO_CLICKHOUSE", "1") == "1"

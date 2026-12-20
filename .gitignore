@@ -8,3 +8,6 @@ __pycache__/
 
 # Sahte veriyle üretilen analiz çıktıları (rapora girmez)
 analysis/output_fake/
+
+# Deney koşularının ham SUMO çıktıları (büyük; özet results/runs.csv git'e girer)
+results/raw/
