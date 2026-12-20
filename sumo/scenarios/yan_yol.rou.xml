@@ -1,0 +1,17 @@
+<routes>
+    <vType id="car" vClass="passenger"/>
+
+    <!-- Akislar baslangic zamanina (begin) gore sirali olmali -->
+
+    <!-- 0-3600 sn: normal senaryodaki diger akislar -->
+    <flow id="ana_bati_dogu"  type="car" from="694260539#0" to="171298028#1" begin="0" end="3600" period="exp(0.1389)" departLane="best" departSpeed="max"/>
+    <flow id="ana_dogu_bati"  type="car" from="228663719#1" to="206422742#6" begin="0" end="3600" period="exp(0.1111)" departLane="best" departSpeed="max"/>
+    <flow id="karacan_doguya" type="car" from="83240265#1"  to="171298028#1" begin="0" end="3600" period="exp(0.0417)" departLane="best" departSpeed="max"/>
+    <flow id="dogu_adnan"     type="car" from="228663719#1" to="228516493#4" begin="0" end="3600" period="exp(0.0417)" departLane="best" departSpeed="max"/>
+    <flow id="bati_kavaklar"  type="car" from="694260539#0" to="206422736#7" begin="0" end="3600" period="exp(0.0278)" departLane="best" departSpeed="max"/>
+
+    <!-- Yan yol (Adnan Menderes -> K3): 200 -> 900 -> 200 arac/saat -->
+    <flow id="adnan_kuzeye_1" type="car" from="206145890#1" to="228516493#4" begin="0"    end="900"  period="exp(0.0556)" departLane="best" departSpeed="max"/>
+    <flow id="adnan_kuzeye_2" type="car" from="206145890#1" to="228516493#4" begin="900"  end="2700" period="exp(0.25)"   departLane="best" departSpeed="max"/>
+    <flow id="adnan_kuzeye_3" type="car" from="206145890#1" to="228516493#4" begin="2700" end="3600" period="exp(0.0556)" departLane="best" departSpeed="max"/>
+</routes>
