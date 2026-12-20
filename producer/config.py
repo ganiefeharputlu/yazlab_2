@@ -7,7 +7,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 # Koşu bilgileri
-SCENARIO = os.getenv("SCENARIO", "normal")            # normal / yogun / yan_yol
+SCENARIO = os.getenv("SCENARIO", "normal")            # normal / yogun / kapasite_azalmasi
 CONTROL_MODE = os.getenv("CONTROL_MODE", "fixed")     # fixed / adaptive
 SEED = int(os.getenv("SEED", "1"))
 RUN_ID = os.getenv("RUN_ID") or f"{SCENARIO}-{CONTROL_MODE}-s{SEED}-{datetime.now():%Y%m%d%H%M%S}"

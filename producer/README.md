@@ -29,7 +29,7 @@ $env:DRY_RUN="1"; $env:SPEED="0"; python producer/producer.py
 
 | Ortam değişkeni | Anlamı | Varsayılan |
 |---|---|---|
-| `SCENARIO` | `normal`, `yogun`, `yan_yol` (`sumo/<senaryo>.sumocfg` çalışır) | `normal` |
+| `SCENARIO` | `normal`, `yogun`, `kapasite_azalmasi` (`sumo/<senaryo>.sumocfg` çalışır) | `normal` |
 | `CONTROL_MODE` | `fixed` / `adaptive` | `fixed` |
 | `SEED` | Rastgelelik tohumu | `1` |
 | `RUN_ID` | Koşu adı; boşsa senaryo, mod, seed ve saatten üretilir | otomatik |
