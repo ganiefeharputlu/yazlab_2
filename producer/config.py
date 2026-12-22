@@ -20,6 +20,8 @@ DURATION_S = int(os.getenv("DURATION_S", "3600"))
 
 # Hız: gerçek 1 saniyede kaç simülasyon saniyesi geçsin. 0 = beklemeden, olabildiğince hızlı
 SPEED = float(os.getenv("SPEED", "5"))
+# Başlamadan önce kaç saniye beklensin (Docker'da Spark'ın hazır olması için)
+START_DELAY_S = int(os.getenv("START_DELAY_S", "0"))
 
 # Kafka
 KAFKA_BOOTSTRAP = os.getenv("KAFKA_BOOTSTRAP", "localhost:9094")

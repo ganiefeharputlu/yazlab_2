@@ -46,6 +46,10 @@ def lane_record(intersection, tls_id, sumo_lane, lane_name, sim_time, now_ms):
 
 
 def main():
+    if config.START_DELAY_S > 0:
+        # Docker'da Spark'ın akışı başlatmasını bekle; yoksa ilk kayıtlar işlenmeden kalır
+        print(f"{config.START_DELAY_S} sn bekleniyor (Spark hazırlanıyor)...", flush=True)
+        time.sleep(config.START_DELAY_S)
     intersections = load_intersections(config.INTERSECTIONS_FILE)
     raw_dir = config.RESULTS_DIR / "raw" / config.RUN_ID
     raw_dir.mkdir(parents=True, exist_ok=True)

@@ -8,6 +8,9 @@ Sadece `mode=adaptive` koşularına karar verir; sabit zamanlı koşulara dokunm
 
 ## Çalıştırma
 
+`docker compose up -d` ile `controller` konteyneri olarak kendiliğinden başlar (log: `docker logs -f controller`).
+Yerelde çalıştırmak için:
+
 ```powershell
 pip install -r controller/requirements.txt
 cd controller

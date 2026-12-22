@@ -107,6 +107,58 @@ services:
     volumes:
       - spark_ivy:/tmp/.ivy    # Kafka bağlayıcı kütüphanesi bir kez inip burada kalır
 
+  # ---- Karar servisi: pencere özetlerine bakıp sinyal planı kararı veren "trafik polisi" ----
+  controller:
+    build: ./controller
+    image: yazlab-controller
+    container_name: controller
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    environment:
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
+      TOPIC_DECISIONS: ${TOPIC_DECISIONS:-signal.decisions}
+
+  # ---- Producer: SUMO simülasyonunu yürütüp veriyi Kafka'ya gönderen "sensör" ----
+  # Bir koşu yapar ve kapanır. Başka senaryo için örnek:
+  #   docker compose run --rm -e SCENARIO=normal -e CONTROL_MODE=fixed producer
+  producer:
+    build:
+      context: .
+      dockerfile: producer/Dockerfile
+    image: yazlab-producer
+    container_name: producer
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+      clickhouse:
+        condition: service_healthy
+      spark:
+        condition: service_started
+      controller:
+        condition: service_started
+    restart: "no"
+    environment:
+      SCENARIO: ${SCENARIO:-yogun}
+      CONTROL_MODE: ${CONTROL_MODE:-adaptive}
+      SEED: ${SEED:-1}
+      SPEED: ${SPEED:-5}
+      DURATION_S: ${DURATION_S:-3600}
+      START_DELAY_S: ${START_DELAY_S:-60}
+      KAFKA_BOOTSTRAP: kafka:9092
+      TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
+      TOPIC_DECISIONS: ${TOPIC_DECISIONS:-signal.decisions}
+      CLICKHOUSE_HOST: clickhouse
+      CLICKHOUSE_HTTP_PORT: 8123
+      CLICKHOUSE_USER: ${CLICKHOUSE_USER:-traffic}
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:-traffic_dev}
+      CLICKHOUSE_DB: ${CLICKHOUSE_DB:-traffic}
+      RESULTS_DIR: /app/results
+    volumes:
+      - ./results/compose:/app/results    # koşu özeti (runs.csv) ve SUMO çıktıları
+
   # ---- Topic'leri bir kez oluşturup kapanan yardımcı servis ----
   kafka-init:
     image: ${KAFKA_IMAGE:-apache/kafka:4.3.2}

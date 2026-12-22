@@ -3,7 +3,21 @@
 SUMO'yu TraCI ile çalıştırır ve K1-K3 kavşaklarına gelen her şeridin verisini her simülasyon
 saniyesinde `traffic.raw` topic'ine gönderir. Kavşaklar `sumo/intersections.json` dosyasından okunur.
 
-## Kurulum (bir kez, repo kökünde)
+## Docker ile (önerilen)
+
+`docker compose up -d` producer'ı da başlatır: varsayılan olarak `yogun` senaryosunu adaptif modda bir kez
+koşturur ve kapanır. Spark'ın hazırlanması için önce 60 sn bekler. Log: `docker logs -f producer`.
+Koşu özeti `results/compose/runs.csv` dosyasına yazılır (deney sonuçları `results/runs.csv` ile karışmaz).
+
+Başka bir koşu için:
+
+```powershell
+docker compose run --rm -e SCENARIO=normal -e CONTROL_MODE=fixed -e SEED=2 producer
+```
+
+İmajda SUMO 1.29.0, pip paketi (`eclipse-sumo`) olarak kuruludur; ayrıca SUMO kurmak gerekmez.
+
+## Yerelde kurulum (bir kez, repo kökünde)
 
 ```powershell
 python -m venv .venv
@@ -39,10 +53,12 @@ $env:DRY_RUN="1"; $env:SPEED="0"; python producer/producer.py
 | `KAFKA_BOOTSTRAP` | Kafka adresi | `localhost:9094` |
 | `TOPIC_RAW` | Hedef topic | `traffic.raw` |
 | `DRY_RUN` | `1` ise Kafka'ya göndermez | `0` |
+| `START_DELAY_S` | Başlamadan önce bekleme (sn); Docker'da 60 | `0` |
 
 `SPEED` neden var: Spark pencereleri gerçek saate (`event_time`) göre açar. Simülasyon beklemeden
 koşarsa bir saatlik trafik birkaç saniyede biter ve hepsi tek pencereye düşer. `SPEED=5` ile
-10 saniyelik bir Spark penceresi 50 simülasyon saniyesini kapsar, bir saatlik koşu 12 dakika sürer.
+20 saniyelik bir Spark penceresi 100 simülasyon saniyesini kapsar (90 sn'lik sinyal döngüsünden uzun),
+bir saatlik koşu 12 dakika sürer.
 
 ## Adaptif mod
 

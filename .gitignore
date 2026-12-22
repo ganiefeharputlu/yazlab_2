@@ -11,3 +11,6 @@ analysis/output_fake/
 
 # Deney koşularının ham SUMO çıktıları (büyük; özet results/runs.csv git'e girer)
 results/raw/
+
+# Docker ile yapılan tanıtım koşularının çıktıları (deney sonuçları değil)
+results/compose/

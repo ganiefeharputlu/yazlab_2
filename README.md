@@ -29,9 +29,19 @@ Durdurmak için `docker compose down`; verilerle birlikte sıfırlamak için `do
 | ClickHouse (HTTP) | `http://localhost:8123` | Veritabanı `traffic`; tablolar `clickhouse/init.sql` |
 | Grafana | `http://localhost:3000` | Geliştirme ortamı girişi `.env.example` içinde; ayrıntı [grafana/README.md](grafana/README.md) |
 | Spark | (adres yok) | Log: `docker logs -f spark`; ayrıntı [spark/README.md](spark/README.md) |
+| Karar servisi | (adres yok) | Log: `docker logs -f controller`; ayrıntı [controller/README.md](controller/README.md) |
+| Producer (SUMO) | (adres yok) | Log: `docker logs -f producer`; ayrıntı [producer/README.md](producer/README.md) |
 
-SUMO ve karar servisi eklendikçe bu bölüm güncellenecektir.
-Gerçek producer hazır olana kadar test verisi için [tools/fake_producer](tools/fake_producer/README.md) kullanılabilir.
+`docker compose up -d` tüm sistemi başlatır ve tanıtım için bir simülasyon koşusu yapar: `yogun` senaryosu,
+adaptif kontrol, 5 kat hız (yaklaşık 13 dakika). Kararlar Grafana'da ve `docker logs -f producer` çıktısında görülür.
+Başka bir senaryo ya da mod için:
+
+```bash
+docker compose run --rm -e SCENARIO=kapasite_azalmasi -e CONTROL_MODE=adaptive producer
+```
+
+Senaryolar: `normal`, `yogun` (talep artışı), `kapasite_azalmasi` (şerit kapanması). Modlar: `fixed`, `adaptive`.
+18 koşuluk deneyin tamamı için: `python experiments/run_all.py` (yerel Python ve SUMO ile).
 Deney sonuçlarının tablo ve grafikleri için: [analysis/README.md](analysis/README.md).
 
 ## Kullanılan Araçlar
