@@ -488,7 +488,7 @@
       "id": 9,
       "type": "state-timeline",
       "title": "Kontrol değişiklikleri zaman çizelgesi",
-      "description": "Her kavşakta o an devrede olan sinyal planı; renk değişimi bir kontrol değişikliğidir",
+      "description": "Her kavşakta o an devrede olan sinyal planı; renk değişimi bir kontrol değişikliğidir. Her koşu sabit planla başlar",
       "datasource": {
         "type": "grafana-clickhouse-datasource",
         "uid": "clickhouse-traffic"
@@ -508,7 +508,7 @@
           "editorType": "sql",
           "format": 1,
           "queryType": "table",
-          "rawSql": "SELECT time, anyIf(plan, k = 'K1') AS K1, anyIf(plan, k = 'K2') AS K2, anyIf(plan, k = 'K3') AS K3 FROM (SELECT m.window_end AS time, m.intersection_id AS k, ifNull(d.to_program, 'başlangıç planı') AS plan FROM (SELECT window_end, intersection_id, run_id FROM traffic.traffic_metrics WHERE $__timeFilter(window_end) AND run_id = '${run_id}') AS m ASOF LEFT JOIN (SELECT run_id, intersection_id, decided_at, to_program FROM traffic.signal_decisions WHERE run_id = '${run_id}') AS d ON m.run_id = d.run_id AND m.intersection_id = d.intersection_id AND m.window_end >= d.decided_at) GROUP BY time ORDER BY time SETTINGS join_use_nulls = 1",
+          "rawSql": "SELECT time, anyIf(plan, k = 'K1') AS K1, anyIf(plan, k = 'K2') AS K2, anyIf(plan, k = 'K3') AS K3 FROM (SELECT m.window_end AS time, m.intersection_id AS k, ifNull(d.to_program, 'sabit') AS plan FROM (SELECT window_end, intersection_id, run_id FROM traffic.traffic_metrics WHERE $__timeFilter(window_end) AND run_id = '${run_id}') AS m ASOF LEFT JOIN (SELECT run_id, intersection_id, decided_at, to_program FROM traffic.signal_decisions WHERE run_id = '${run_id}') AS d ON m.run_id = d.run_id AND m.intersection_id = d.intersection_id AND m.window_end >= d.decided_at) GROUP BY time ORDER BY time SETTINGS join_use_nulls = 1",
           "refId": "A"
         }
       ],
@@ -528,8 +528,18 @@
             "fillOpacity": 70
           },
           "color": {
-            "mode": "palette-classic"
-          }
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "sabit": { "color": "blue", "index": 0 },
+                "ana_yol": { "color": "orange", "index": 1 }
+              }
+            }
+          ]
         },
         "overrides": []
       }
