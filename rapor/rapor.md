@@ -257,7 +257,42 @@ Bölüm 5'te anlatılmıştır. Eşiklerin tamamı ortam değişkenleriyle deği
 
 ### 4.5 ClickHouse ve Grafana
 
-`TODO (Fatih)`
+**ClickHouse** sütun tabanlı bir analitik veritabanıdır. Zaman damgalı çok sayıda satırın hızla eklenmesi ve
+zaman aralığına göre özetlenmesi için uygun olduğundan seçilmiştir. Tablolar ClickHouse ilk kez başladığında
+`clickhouse/init.sql` dosyasıyla otomatik oluşturulur ve veriler bir Docker volume'ünde kalıcı tutulur.
+
+| Tablo | Yazan | İçerik |
+|---|---|---|
+| `traffic_metrics` | Spark | Her kavşağın her penceredeki göstergeleri (Bölüm 4.3) |
+| `signal_decisions` | producer | Her plan değişikliği: karar ve uygulama anı, eski/yeni plan, seviye, gerekçe |
+| `latency_log` | producer | Her karar için üretim, Spark, karar ve uygulama zamanları ile uçtan uca gecikme |
+| `pipeline_stats` | Spark | Her mikro-grupta işlenen kayıt sayısı ve saniyede işlenen kayıt |
+| `run_summary` | producer | Koşu sonunda SUMO `tripinfo` çıktısından hesaplanan özet göstergeler |
+
+Tabloların hepsi `MergeTree` motorunu kullanır ve önce koşu kimliğine (`run_id`), sonra kavşağa ve zamana göre
+sıralanır. Grafana'nın ve analiz betiklerinin sorguları hep tek bir koşu ve zaman aralığı için yapıldığından bu
+sıralama sorguların yalnızca ilgili bölümü okumasını sağlar. Kavşak, senaryo ve mod gibi az sayıda farklı değer
+alan sütunlar `LowCardinality` tipindedir. Bu tip, tekrar eden metinleri sözlükle saklayarak yer kazandırır.
+
+**Grafana** paneli ClickHouse'a resmi ClickHouse eklentisiyle bağlanır. Veri kaynağı ve pano, dosyalardan otomatik
+yüklenir (provisioning). Sistem açıldığında `http://localhost:3000` adresinde elle hiçbir ayar yapmadan hazırdır.
+Pano 5 saniyede bir yenilenir. Üstteki listeden izlenecek koşu seçilir.
+
+| Panel | Gösterdiği | Kaynak |
+|---|---|---|
+| K1 / K2 / K3 anlık kuyruk | Her kavşağın son penceredeki kuyruğu (renkli gösterge) | `traffic_metrics` |
+| Seçili sinyal planı | Her kavşakta o an çalışan plan | `signal_decisions` |
+| Kuyruk, bekleme, hız, doluluk | Kavşak başına zaman serileri (4 panel) | `traffic_metrics` |
+| Kontrol değişiklikleri zaman çizelgesi | Her kavşakta devredeki planın zamana göre değişimi | `traffic_metrics`, `signal_decisions` |
+| Uçtan uca gecikme | Üretimden kararın uygulanmasına geçen ortalama süre | `latency_log` |
+| Spark işleme gecikmesi | Pencerenin son kaydı ile Spark sonucunun yazılması arası | `traffic_metrics` |
+| İşlenen kayıt / saniye | Spark'ın veri işleme hızı | `pipeline_stats` |
+| Karar günlüğü | Son 20 plan değişikliği ve gerekçesi | `signal_decisions` |
+
+Paneldeki kuyruk renkleri (yeşil, turuncu, kırmızı) yalnızca görseldir. Plan değişikliğini tetikleyen eşikler
+karar servisindedir. Bu sayede izleme katmanı da kontrol katmanından ayrı tutulmuştur.
+
+`TODO: Grafana panelinin ekran görüntüsü`
 
 ### 4.6 Docker Compose
 
