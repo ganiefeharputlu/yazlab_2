@@ -301,7 +301,47 @@ başlatılır. Producer imajında SUMO 1.29.0 pip paketi olarak kuruludur, bu y�
 kurmak gerekmez. Bütün ayarlar (topic adları, adresler, pencere süreleri, eşikler, senaryo) ortam
 değişkenleriyle verilir.
 
-`TODO (Fatih): servisler arası bağımlılıklar ve portlar`
+Ayarlar `.env` dosyasından okunur. Dosya yoksa `docker-compose.yml` içindeki varsayılanlar kullanılır.
+Bu varsayılanlar deneylerde kullanılan değerlerle aynıdır, bu yüzden projeyi yeni indiren biri hiçbir ayar
+yapmadan deneylerdeki koşulları elde eder. Örnek değerler `.env.example` dosyasında açıklamalarıyla birlikte verilmiştir.
+
+**Başlatma sırası.** Servislerin hazır olmadan birbirine bağlanmaya çalışmaması için `depends_on` koşulları ve
+sağlık kontrolleri (healthcheck) kullanılmıştır:
+
+| Servis | Başlamadan önce beklediği | Sağlık kontrolü |
+|---|---|---|
+| `kafka` | | Kafka'ya API isteği atılabiliyor mu |
+| `clickhouse` | | `/ping` adresi yanıt veriyor mu |
+| `kafka-init` | Kafka sağlıklı | (topic'leri oluşturup kapanır) |
+| `grafana` | ClickHouse sağlıklı | `/api/health` adresi yanıt veriyor mu |
+| `spark` | `kafka-init` başarıyla bitti, ClickHouse sağlıklı | |
+| `controller` | `kafka-init` başarıyla bitti | |
+| `producer` | `kafka-init` bitti, ClickHouse sağlıklı, Spark ve karar servisi başladı | |
+
+Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması yaklaşık bir dakika sürer. Bu yüzden producer
+başladıktan sonra 60 sn bekler (`START_DELAY_S`). Böylece simülasyonun ilk saniyelerinin verisi kaybolmaz.
+
+**Hata durumunda davranış.** Spark bir hatayla durursa Docker onu yeniden başlatır (`restart: on-failure`) ve iş
+kontrol noktasından devam eder. Karar servisi de sürekli çalışacak şekilde yeniden başlatılır (`unless-stopped`).
+Producer ise bir koşu yapıp kapanan bir servistir (`restart: "no"`). Varsayılan olarak talep artışı senaryosunu
+adaptif modda koşar. Başka bir koşu şu komutla başlatılır:
+
+```
+docker compose run --rm -e SCENARIO=normal -e CONTROL_MODE=fixed -e SEED=2 producer
+```
+
+**Portlar ve kalıcı veri.**
+
+| Servis | Bilgisayardan erişim | Kalıcı veri (volume) |
+|---|---|---|
+| Grafana | `http://localhost:3000` | `grafana_data` |
+| ClickHouse | `http://localhost:8123` (HTTP arayüzü) | `clickhouse_data` |
+| Kafka | `localhost:9094` | (yok, mesajlar geçicidir) |
+| Spark | (dışarı açık değil) | `spark_ivy` (indirilen Kafka bağlayıcısı) |
+| producer, controller | (dışarı açık değil) | koşu özetleri `results/compose/` klasörüne yazılır |
+
+Servisler kendi aralarında Docker'ın oluşturduğu iç ağ üzerinden servis adlarıyla (`kafka:9092`,
+`clickhouse:8123`) haberleşir. Dışarı yalnızca kullanıcının erişmesi gereken portlar açılmıştır.
 
 ## 5. Eşik (Threshold) Mantığı
 
