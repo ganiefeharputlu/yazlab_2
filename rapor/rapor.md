@@ -111,9 +111,9 @@ Sistem, her biri kendi Docker konteynerinde çalışan altı servisten oluşur. 
 çağırmaz. Aralarındaki bütün veri alışverişi Kafka topic'leri ve ClickHouse tabloları üzerinden yapılır. Böylece bir
 servis durup yeniden başladığında diğerleri çalışmaya devam eder ve her katman ayrı ayrı değiştirilebilir.
 
-![Şekil 1. Genel mimari](sekiller/mimari.png)
+![Şekil 2. Genel mimari](sekiller/mimari.png)
 
-Şekil 1. Genel mimari. Mavi oklar analiz yolunu, turuncu oklar kontrol yolunu, gri oklar saklama ve izlemeyi gösterir.
+Şekil 2. Genel mimari. Mavi oklar analiz yolunu, turuncu oklar kontrol yolunu, gri oklar saklama ve izlemeyi gösterir.
 
 Sistemde iki ayrı yol vardır:
 
@@ -460,13 +460,13 @@ pozitif değer daha iyi demektir.
 | Ortalama hız (m/sn) | 11.90 ± 0.23 | 12.45 ± 0.18 | +4.6 ± 0.7 |
 | Duruş sayısı | 1.67 ± 0.06 | 1.38 ± 0.11 | +17.4 ± 4.8 |
 
-![Şekil 2. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
+![Şekil 3. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
 
-Şekil 2. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
+Şekil 3. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
 
-![Şekil 3. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
+![Şekil 4. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
 
-Şekil 3. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
+Şekil 4. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
 
 ### 7.2 Kontrol kararları
 
@@ -482,9 +482,9 @@ Kararların 24'ü K1'de, 20'si K2'de verilmiş, K3 hiç plan değiştirmemiştir
 düzenlenmiş hâlini aldığı için eşiklere ulaşmamıştır. Normal senaryoda kararlar az ve kısa sürelidir. Bir koşuda
 (seed 3) hiç karar verilmemiştir.
 
-![Şekil 4. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
+![Şekil 5. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
 
-Şekil 4. Talep artışı senaryosu, seed 1, adaptif kontrol: kavşak başına çalışan sinyal planı (Grafana). K2 ve K1
+Şekil 5. Talep artışı senaryosu, seed 1, adaptif kontrol: kavşak başına çalışan sinyal planı (Grafana). K2 ve K1
 yoğunluk başladıktan kısa süre sonra `ana_yol` planına geçmiş, yoğunluk azalınca `sabit` plana dönmüştür. K1'de
 yoğunluk sırasında bir kez geri dönüp tekrar `ana_yol` planına geçilmiştir. K3 plan değiştirmemiştir.
 
