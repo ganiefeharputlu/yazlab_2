@@ -200,7 +200,53 @@ Veri hızı saniyede yüz kaydın altında olduğu için tek bölüm yeterlidir 
 
 ### 4.3 Spark Structured Streaming
 
-`TODO (Fatih): pencere hesapları, göstergeler, watermark`
+Spark işi, `traffic.raw` topic'indeki ham şerit kayıtlarını kavşak bazlı göstergelere dönüştürür. PySpark ile
+yazılmıştır ve Spark 3.5.10 üzerinde, tek konteynerde iki çekirdek kullanan yerel modda (`local[2]`) çalışır.
+Kafka'dan okuma için Spark'ın resmi Kafka bağlayıcısı (`spark-sql-kafka-0-10`) kullanılır.
+
+**İşleme adımları:**
+
+1. **Okuma ve ayrıştırma.** Kafka'dan gelen her mesajın JSON içeriği sabit bir şemaya göre sütunlara açılır.
+   Kavşak kimliği ya da zaman damgası olmayan bozuk kayıtlar atılır.
+2. **Olay zamanı.** Pencereler mesajın Kafka'ya ulaştığı ana göre değil, producer'ın kaydı ürettiği ana
+   (`event_time`) göre açılır. Böylece Kafka'da kısa bir gecikme olsa bile kayıt doğru pencereye düşer.
+3. **Pencereleme.** Kayıtlar 20 saniyelik, 10 saniyede bir kayan pencerelerde (sliding window) toplanır.
+   Gruplama anahtarı `run_id, scenario, mode, seed, intersection_id` olduğu için her koşunun her kavşağı ayrı
+   hesaplanır.
+4. **Watermark.** Spark, bir pencere kapandıktan sonra geç gelebilecek kayıtlar için 5 saniye daha bekler.
+   Bu süre geçince pencere kesinleşir ve sonucu bir kez yazılır (`append` çıktı modu). Böylece aynı pencere için
+   ClickHouse'a birden fazla satır yazılmaz. Watermark'tan sonra gelen kayıtlar dikkate alınmaz.
+5. **Yazma.** Her mikro-grupta (5 sn'de bir) kesinleşen pencereler `foreachBatch` ile iki yere yazılır:
+   ClickHouse'taki `traffic_metrics` tablosuna ve karar servisi için `traffic.metrics` topic'ine.
+
+Spark'ın ilerleme durumu bir kontrol noktası (checkpoint) dizininde tutulur. İş yeniden başladığında Kafka'da
+kaldığı yerden devam eder.
+
+**Hesaplanan göstergeler** (her kavşak ve her pencere için):
+
+| Sütun | Hesap | Anlamı |
+|---|---|---|
+| `queue_length` | `avg(halting_count)` | Şerit başına ortalama kuyruk (duran araç sayısı) |
+| `max_queue_length` | `max(halting_count)` | Penceredeki en uzun tek şerit kuyruğu |
+| `avg_wait_time` | `avg(waiting_time)` | Şerit başına ortalama bekleme süresi (sn) |
+| `avg_speed` | `avg(mean_speed)` | Ortalama hız (m/sn). Boş şeritler hesaba katılmaz |
+| `occupancy` | `avg(occupancy)` | Ortalama şerit doluluğu (0-1) |
+| `avg_vehicle_count` | `avg(vehicle_count)` | Şerit başına ortalama araç sayısı |
+| `record_count` | `count(*)` | Penceredeki kayıt sayısı (verinin eksiksiz gelip gelmediğini gösterir) |
+| `last_event_time` | `max(event_time)` | Penceredeki en son kaydın üretildiği an (gecikme ölçümü için) |
+
+Ortalamalar, kavşağın şeritleri ve penceredeki saniyeler üzerinden birlikte alınır. Bir kavşağın bütün şeritleri
+bir pencere boyunca boşsa ortalama hız tanımsızdır ve `NULL` olarak saklanır. Bu değer 0 yazılmamıştır, çünkü
+0 hız "trafik tamamen durdu" anlamına gelir ve tam tersi bir durumu gösterirdi.
+
+**Pencere ayarlarının etkisi.** Pencere uzunluğunun neden 20 sn seçildiği Bölüm 5.4'te anlatılmıştır. Kayma
+süresi (10 sn) kararın ne sıklıkla güncellendiğini belirler: her kavşak için 10 saniyede bir yeni gösterge üretilir.
+Watermark ve pencere uzunluğu, bir pencerenin sonucunun en erken ne zaman yayınlanabileceğini belirler. Bir
+pencerenin son kaydı pencere bitimine yakın üretilir. Sonuç, pencere bitiminden sonra watermark süresi (5 sn) dolduğunda kesinleşir. Spark watermark'ı bir
+mikro-grubun sonunda güncellediği için kesinleşen pencere bir sonraki mikro-grupta yazılır. Mikro-gruplar 5 sn'de bir
+tetiklendiğinden bu, 5-10 sn'lik ek bekleme demektir. Bölüm 7.3'te ölçülen yaklaşık 15 sn'lik Spark gecikmesi
+bu bekleme sürelerinin toplamıdır. Bütün süreler ortam değişkenleriyle (`WINDOW_DURATION`,
+`SLIDE_DURATION`, `WATERMARK`) değiştirilebilir.
 
 ### 4.4 Karar servisi
 
