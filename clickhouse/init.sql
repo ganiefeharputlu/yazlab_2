@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS traffic.traffic_metrics
     queue_length      Float32,                -- şerit başına ortalama kuyruk (duran araç sayısı)
     max_queue_length  UInt32,                 -- penceredeki en uzun tek şerit kuyruğu
     avg_wait_time     Float32,                -- şerit başına ortalama bekleme süresi (sn)
-    avg_speed         Float32,                -- ortalama hız (m/sn)
+    avg_speed         Nullable(Float32),      -- ortalama hız (m/sn); kavşağın tüm şeritleri boşsa NULL
     occupancy         Float32,                -- ortalama doluluk (0-1)
     avg_vehicle_count Float32,                -- şerit başına ortalama araç sayısı
     record_count      UInt32,                 -- pencerede işlenen kayıt sayısı
