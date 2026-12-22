@@ -44,7 +44,9 @@ diğer kavşakları doğrudan etkiler.
 
 Batıdan doğuya giden ana akış üç kavşaktan sırayla geçer.
 
-`TODO: sumo-gui ekran görüntüsü (ağ ve K1-K3 işaretli)`
+![Şekil 1. Çalışma alanının SUMO ağı ve kontrol edilen kavşaklar](sekiller/ag_haritasi.png)
+
+Şekil 1. SUMO ağında K1-K3 kavşakları ve aralarındaki ana arter (sumo-gui).
 
 ## 3. Veri ve Senaryo Hazırlama
 
@@ -480,7 +482,11 @@ Kararların 24'ü K1'de, 20'si K2'de verilmiş, K3 hiç plan değiştirmemiştir
 düzenlenmiş hâlini aldığı için eşiklere ulaşmamıştır. Normal senaryoda kararlar az ve kısa sürelidir. Bir koşuda
 (seed 3) hiç karar verilmemiştir.
 
-`TODO: Grafana'dan bir koşunun plan değişikliği zaman çizelgesi ekran görüntüsü`
+![Şekil 4. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
+
+Şekil 4. Talep artışı senaryosu, seed 1, adaptif kontrol: kavşak başına çalışan sinyal planı (Grafana). K2 ve K1
+yoğunluk başladıktan kısa süre sonra `ana_yol` planına geçmiş, yoğunluk azalınca `sabit` plana dönmüştür. K1'de
+yoğunluk sırasında bir kez geri dönüp tekrar `ana_yol` planına geçilmiştir. K3 plan değiştirmemiştir.
 
 ### 7.3 Sistem performansı
 
