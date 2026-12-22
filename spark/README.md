@@ -16,7 +16,9 @@ Kontrol kararı burada verilmez; yoğunluk seviyesi ve plan seçimi ayrı karar 
 
 ## Hesaplanan göstergeler
 
-Pencere: varsayılan 10 sn (`WINDOW_DURATION`), bekleme payı 5 sn (`WATERMARK`).
+Pencere: varsayılan 20 sn uzunluk, 10 sn kayma (`WINDOW_DURATION`, `SLIDE_DURATION`), bekleme payı 5 sn
+(`WATERMARK`). Producer `SPEED=5` ile çalıştığında 20 sn gerçek zaman 100 simülasyon saniyesine denk gelir ve
+90 sn'lik sinyal döngüsünün tamamını kapsar. 10 sn'lik pencere (50 sim-sn) döngünün yarısını görür, K1 eşiği hiç aşılmaz.
 Gruplama: `run_id, scenario, mode, seed, intersection_id`. Değerler kavşağın şeritleri ve penceredeki
 saniyeler üzerinden **ortalamadır**.
 

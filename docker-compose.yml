@@ -96,7 +96,7 @@ services:
       TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
       TOPIC_METRICS: ${TOPIC_METRICS:-traffic.metrics}
       STARTING_OFFSETS: ${SPARK_STARTING_OFFSETS:-latest}
-      WINDOW_DURATION: ${WINDOW_DURATION:-10 seconds}
+      WINDOW_DURATION: ${WINDOW_DURATION:-20 seconds}
       SLIDE_DURATION: ${SLIDE_DURATION:-10 seconds}
       WATERMARK: ${WATERMARK:-5 seconds}
       CLICKHOUSE_HOST: clickhouse

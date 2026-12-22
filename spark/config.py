@@ -19,8 +19,8 @@ TOPIC_METRICS = _env("TOPIC_METRICS", "traffic.metrics")
 STARTING_OFFSETS = _env("STARTING_OFFSETS", "latest")
 
 # Pencere ayarları (Spark zaman ifadesi: "10 seconds")
-WINDOW_DURATION = _env("WINDOW_DURATION", "10 seconds")
-SLIDE_DURATION = _env("SLIDE_DURATION", WINDOW_DURATION)   # eşitse pencereler üst üste binmez
+WINDOW_DURATION = _env("WINDOW_DURATION", "20 seconds")
+SLIDE_DURATION = _env("SLIDE_DURATION", "10 seconds")      # pencereden kısa olduğu için pencereler üst üste biner
 WATERMARK = _env("WATERMARK", "5 seconds")                 # geç gelen veriye tanınan süre
 
 # Mikro-grup aralığı: Spark yeni veriyi ne sıklıkla işler
