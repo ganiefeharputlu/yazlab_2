@@ -105,7 +105,48 @@ ayrıca bu plana almıştır.
 
 ## 4. Yazılım Mimarisi
 
-`TODO (Fatih): genel mimari çizimi ve veri akışı; servisler ve topic'ler tablosu`
+Sistem, her biri kendi Docker konteynerinde çalışan altı servisten oluşur. Servisler birbirini doğrudan
+çağırmaz. Aralarındaki bütün veri alışverişi Kafka topic'leri ve ClickHouse tabloları üzerinden yapılır. Böylece bir
+servis durup yeniden başladığında diğerleri çalışmaya devam eder ve her katman ayrı ayrı değiştirilebilir.
+
+![Şekil 1. Genel mimari](sekiller/mimari.png)
+
+Şekil 1. Genel mimari. Mavi oklar analiz yolunu, turuncu oklar kontrol yolunu, gri oklar saklama ve izlemeyi gösterir.
+
+Sistemde iki ayrı yol vardır:
+
+- **Analiz yolu** (SUMO → Kafka → Spark): ham şerit verisi kavşak bazlı göstergelere dönüştürülür. Spark yalnızca
+  ölçer, karar vermez.
+- **Kontrol yolu** (Spark çıktısı → karar servisi → producer → SUMO): göstergelere eşik kuralları uygulanır ve
+  seçilen plan simülasyona geri beslenir.
+
+Proje tanımının istediği gibi analiz ve kontrol katmanları ayrı servislerdir. Spark'taki pencere hesabı değişse de
+karar servisi aynı mesaj biçimini okuduğu sürece etkilenmez. Eşikler değişse de Spark'a dokunmak gerekmez.
+
+**Veri akışı.** Bir şerit kaydının izlediği yol şöyledir:
+
+1. Producer her simülasyon saniyesinde K1-K3'e bağlı 15 şeridin durumunu TraCI ile okur ve her şerit için bir JSON
+   kaydını `traffic.raw` topic'ine yazar. Kayıt üretildiği anın zaman damgasını (`event_time`) taşır.
+2. Spark bu topic'i sürekli okur. Kayıtları kavşak ve zaman penceresine göre gruplayıp ortalama kuyruk, bekleme,
+   hız ve doluluk gibi göstergeleri hesaplar.
+3. Kapanan her pencerenin özeti iki yere yazılır: arşiv ve görselleştirme için ClickHouse'taki `traffic_metrics`
+   tablosuna, karar için `traffic.metrics` topic'ine.
+4. Karar servisi `traffic.metrics` topic'ini okur, eşik kurallarını uygular ve plan değişmesi gerekiyorsa kararı
+   `signal.decisions` topic'ine yazar.
+5. Producer bu topic'i dinler, kararı bir sonraki simülasyon adımında SUMO'da uygular. Karar günlüğünü ve
+   uçtan uca gecikmeyi ClickHouse'a yazar.
+6. Grafana ClickHouse'u 5 saniyede bir sorgulayarak kavşakların durumunu, seçili planı ve gecikmeyi gösterir.
+
+| Servis | Görevi | Okuduğu | Yazdığı |
+|---|---|---|---|
+| `producer` | SUMO'yu yürütür, şerit verisini gönderir, kararları uygular | `signal.decisions` | `traffic.raw`, `signal_decisions`, `latency_log`, `run_summary` |
+| `kafka` | Servisler arası mesaj taşıma | | |
+| `spark` | Pencere tabanlı gösterge hesabı | `traffic.raw` | `traffic.metrics`, `traffic_metrics`, `pipeline_stats` |
+| `controller` | Eşik tabanlı plan kararı | `traffic.metrics` | `signal.decisions` |
+| `clickhouse` | Gösterge, karar ve gecikme kayıtlarının saklanması | | |
+| `grafana` | Gerçek zamanlı izleme paneli | ClickHouse tabloları | |
+
+Tabloda nokta içeren adlar Kafka topic'leri, alt çizgili adlar ClickHouse tablolarıdır.
 
 ### 4.1 Producer (SUMO → Kafka)
 
@@ -270,13 +311,13 @@ pozitif değer daha iyi demektir.
 | Ortalama hız (m/sn) | 11.90 ± 0.23 | 12.45 ± 0.18 | +4.6 ± 0.7 |
 | Duruş sayısı | 1.67 ± 0.06 | 1.38 ± 0.11 | +17.4 ± 4.8 |
 
-![Şekil 1. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
+![Şekil 2. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
 
-Şekil 1. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
+Şekil 2. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
 
-![Şekil 2. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
+![Şekil 3. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
 
-Şekil 2. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
+Şekil 3. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
 
 ### 7.2 Kontrol kararları
 
