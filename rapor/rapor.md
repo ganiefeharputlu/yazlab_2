@@ -170,7 +170,33 @@ adımında `setProgram` ile uygular ve ClickHouse'a karar günlüğü (`signal_d
 
 ### 4.2 Kafka
 
-`TODO (Fatih)`
+Kafka, servisler arasındaki bütün mesajları taşır. Tek düğümlü olarak KRaft modunda çalışır, yani ayrı bir
+ZooKeeper servisine gerek yoktur. Konteyner içindeki servisler `kafka:9092`, bilgisayardan bağlanan araçlar
+(örneğin hata ayıklama betikleri) `localhost:9094` adresini kullanır. Bunun için iki ayrı dinleyici (listener)
+tanımlanmıştır.
+
+Topic'ler, sistem açılırken tek seferlik çalışan `kafka-init` servisi tarafından oluşturulur. Kafka'nın otomatik
+topic oluşturma özelliği kapatılmıştır. Böylece yanlış yazılmış bir topic adı fark edilmeden yeni bir topic açmaz,
+hata hemen görülür.
+
+| Topic | Üreten | Tüketen | Mesaj | Anahtar |
+|---|---|---|---|---|
+| `traffic.raw` | producer | Spark | Bir şeridin bir simülasyon saniyesindeki durumu | şerit |
+| `traffic.metrics` | Spark | karar servisi | Bir kavşağın bir penceredeki göstergeleri | kavşak |
+| `signal.decisions` | karar servisi | producer | Plan değişikliği kararı ve gerekçesi | kavşak |
+
+Mesajlar JSON biçimindedir. Örnek bir `traffic.raw` kaydı:
+
+```json
+{"run_id": "yogun-adaptive-s1-...", "scenario": "yogun", "mode": "adaptive", "seed": 1,
+ "sim_time": 1250, "event_time": 1798293612345, "intersection_id": "K2", "lane_id": "K2_W_0",
+ "halting_count": 7, "vehicle_count": 9, "mean_speed": 1.8, "waiting_time": 41.0,
+ "occupancy": 0.42, "current_program": "sabit"}
+```
+
+Her mesaj koşu kimliğini (`run_id`) taşıdığı için art arda yapılan koşuların verisi birbirine karışmaz. Karar
+servisi her koşu ve kavşak için ayrı bir durum tutar, producer da yalnızca kendi koşusuna ait kararları uygular. Her topic tek bölümlü (partition) tutulmuştur.
+Veri hızı saniyede yüz kaydın altında olduğu için tek bölüm yeterlidir ve mesajların sırası korunur.
 
 ### 4.3 Spark Structured Streaming
 
