@@ -11,10 +11,12 @@ SUMO (TraCI) → Kafka producer → Kafka → Spark Streaming → ClickHouse →
 
 ## Çalıştırma
 
-Gereksinimler: Docker Desktop (açık ve çalışır durumda), Git, Python 3.12.
+Gereksinimler: Docker Desktop (açık ve çalışır durumda) ve Git. Sistemi çalıştırmak için başka bir kurulum
+gerekmez; SUMO dahil her şey Docker imajlarının içindedir. Python 3.12 yalnızca analiz betikleri ve 18 koşuluk
+deney betiği için gerekir.
 
 ```bash
-git clone https://github.com/ganiefeharputlu/yazlab_2.git
+git clone <repo-adresi> yazlab_2
 cd yazlab_2
 cp .env.example .env      # isteğe bağlı: varsayılanlar zaten compose dosyasında var
 docker compose up -d
@@ -33,7 +35,8 @@ Durdurmak için `docker compose down`; verilerle birlikte sıfırlamak için `do
 | Producer (SUMO) | (adres yok) | Log: `docker logs -f producer`; ayrıntı [producer/README.md](producer/README.md) |
 
 `docker compose up -d` tüm sistemi başlatır ve tanıtım için bir simülasyon koşusu yapar: `yogun` senaryosu,
-adaptif kontrol, 5 kat hız (yaklaşık 13 dakika). Kararlar Grafana'da ve `docker logs -f producer` çıktısında görülür.
+adaptif kontrol, 5 kat hız. Producer Spark'ın hazırlanması için 2 dakika bekler, koşu ise 12 dakika
+sürer (toplam yaklaşık 14 dakika). Kararlar Grafana'da ve `docker logs -f producer` çıktısında görülür.
 Başka bir senaryo ya da mod için:
 
 ```bash
