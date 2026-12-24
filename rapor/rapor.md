@@ -2,8 +2,6 @@
 
 Yazılım Geliştirme Laboratuvarı I, Proje II
 
-> Taslak. `TODO` ile işaretli bölümler henüz yazılmadı. Teslimde PDF'e çevrilecek.
-
 ## Özet
 
 Bu çalışmada, İzmit'te birbirine bağlı üç sinyalize kavşaktan oluşan gerçek bir yol ağı üzerinde, trafik
@@ -294,7 +292,11 @@ Pano 5 saniyede bir yenilenir. Üstteki listeden izlenecek koşu seçilir.
 Paneldeki kuyruk renkleri (yeşil, turuncu, kırmızı) yalnızca görseldir. Plan değişikliğini tetikleyen eşikler
 karar servisindedir. Bu sayede izleme katmanı da kontrol katmanından ayrı tutulmuştur.
 
-`TODO: Grafana panelinin ekran görüntüsü`
+![Şekil 3. Grafana paneli](sekiller/grafana_pano.jpg)
+
+Şekil 3. Talep artışı senaryosunun adaptif koşusunda (seed 1) Grafana paneli. Üstte kavşakların anlık kuyruğu ve
+seçili plan, ortada kavşak başına kuyruk, bekleme, hız ve doluluk, altta plan değişikliği zaman çizelgesi, gecikme,
+işlenen kayıt/saniye ve karar günlüğü görülmektedir.
 
 ### 4.6 Docker Compose
 
@@ -463,13 +465,13 @@ pozitif değer daha iyi demektir.
 | Ortalama hız (m/sn) | 11.90 ± 0.23 | 12.45 ± 0.18 | +4.6 ± 0.7 |
 | Duruş sayısı | 1.67 ± 0.06 | 1.38 ± 0.11 | +17.4 ± 4.8 |
 
-![Şekil 3. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
+![Şekil 4. Senaryolara göre göstergeler](../analysis/output/fig_all_metrics.png)
 
-Şekil 3. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
+Şekil 4. Sabit zamanlı ve adaptif kontrol; çubuk ortalama, çizgi standart sapma, nokta tek seed.
 
-![Şekil 4. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
+![Şekil 5. Adaptif kontrolün yüzde iyileşmesi](../analysis/output/fig_improvement.png)
 
-Şekil 4. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
+Şekil 5. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
 
 ### 7.2 Kontrol kararları
 
@@ -485,9 +487,9 @@ Kararların 24'ü K1'de, 20'si K2'de verilmiş, K3 hiç plan değiştirmemiştir
 düzenlenmiş hâlini aldığı için eşiklere ulaşmamıştır. Normal senaryoda kararlar az ve kısa sürelidir. Bir koşuda
 (seed 3) hiç karar verilmemiştir.
 
-![Şekil 5. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
+![Şekil 6. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
 
-Şekil 5. Talep artışı senaryosu, seed 1, adaptif kontrol: kavşak başına çalışan sinyal planı (Grafana). K2 ve K1
+Şekil 6. Talep artışı senaryosu, seed 1, adaptif kontrol: kavşak başına çalışan sinyal planı (Grafana). K2 ve K1
 yoğunluk başladıktan kısa süre sonra `ana_yol` planına geçmiş, yoğunluk azalınca `sabit` plana dönmüştür. K1'de
 yoğunluk sırasında bir kez geri dönüp tekrar `ana_yol` planına geçilmiştir. K3 plan değiştirmemiştir.
 
