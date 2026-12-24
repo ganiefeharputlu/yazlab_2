@@ -53,7 +53,7 @@ $env:DRY_RUN="1"; $env:SPEED="0"; python producer/producer.py
 | `KAFKA_BOOTSTRAP` | Kafka adresi | `localhost:9094` |
 | `TOPIC_RAW` | Hedef topic | `traffic.raw` |
 | `DRY_RUN` | `1` ise Kafka'ya göndermez | `0` |
-| `START_DELAY_S` | Başlamadan önce bekleme (sn); Docker'da 60 | `0` |
+| `START_DELAY_S` | Başlamadan önce bekleme (sn); Docker'da 120 | `0` |
 
 `SPEED` neden var: Spark pencereleri gerçek saate (`event_time`) göre açar. Simülasyon beklemeden
 koşarsa bir saatlik trafik birkaç saniyede biter ve hepsi tek pencereye düşer. `SPEED=5` ile

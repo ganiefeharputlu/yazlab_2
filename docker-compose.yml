@@ -149,7 +149,7 @@ services:
       SEED: ${SEED:-1}
       SPEED: ${SPEED:-5}
       DURATION_S: ${DURATION_S:-3600}
-      START_DELAY_S: ${START_DELAY_S:-60}
+      START_DELAY_S: ${START_DELAY_S:-120}   # Spark ilk açılışta ~90 sn sürer
       KAFKA_BOOTSTRAP: kafka:9092
       TOPIC_RAW: ${TOPIC_RAW:-traffic.raw}
       TOPIC_DECISIONS: ${TOPIC_DECISIONS:-signal.decisions}

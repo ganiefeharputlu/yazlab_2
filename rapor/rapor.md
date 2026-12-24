@@ -320,11 +320,14 @@ sağlık kontrolleri (healthcheck) kullanılmıştır:
 | `controller` | `kafka-init` başarıyla bitti | |
 | `producer` | `kafka-init` bitti, ClickHouse sağlıklı, Spark ve karar servisi başladı | |
 
-Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması yaklaşık bir dakika sürer. Bu yüzden producer
-başladıktan sonra 60 sn bekler (`START_DELAY_S`). Böylece simülasyonun ilk saniyelerinin verisi kaybolmaz.
+Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması ilk açılışta 90 sn'ye kadar sürebilir. Spark yalnızca
+kendisi başladıktan sonra gelen kayıtları okuduğu için (`startingOffsets=latest`), producer başladıktan sonra
+120 sn bekler (`START_DELAY_S`). Böylece simülasyonun ilk saniyelerinin verisi kaybolmaz (Bölüm 7.3).
 
 **Hata durumunda davranış.** Spark bir hatayla durursa Docker onu yeniden başlatır (`restart: on-failure`) ve iş
-kontrol noktasından devam eder. Karar servisi de sürekli çalışacak şekilde yeniden başlatılır (`unless-stopped`).
+kontrol noktasından devam eder. Karar servisi, Kafka, ClickHouse ve Grafana da beklenmedik bir şekilde kapanırlarsa
+kendiliğinden yeniden başlatılır (`unless-stopped`). Bu, örneğin bilgisayar yeniden açıldığında Spark'ın Kafka'dan
+önce kalkıp hata vermesi gibi durumlarda sistemin elle müdahale olmadan toparlanmasını sağlar.
 Producer ise bir koşu yapıp kapanan bir servistir (`restart: "no"`). Varsayılan olarak talep artışı senaryosunu
 adaptif modda koşar. Başka bir koşu şu komutla başlatılır:
 
