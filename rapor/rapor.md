@@ -507,7 +507,43 @@ Gecikmenin neredeyse tamamı Spark'tan gelir. Spark bir pencerenin sonucunu anca
 süresi geçtikten sonra yayınlar. Karar ve uygulama birlikte yarım saniyenin altındadır. 5 kat hızda 15.6 sn,
 yaklaşık 78 simülasyon saniyesine, yani bir sinyal döngüsünden biraz daha kısa bir süreye karşılık gelir.
 
-`TODO (Fatih): işlenen kayıt/saniye ve veri akışının sürekliliği (pipeline_report.py)`
+**İşlenen kayıt/saniye ve veri akışının sürekliliği.** Veri hattının yükü ve sürekliliği, projenin
+`docker compose up` ile deneylerin yapıldığı bilgisayardan farklı ikinci bir bilgisayarda (Docker'a ayrılan bellek
+7.7 GB) çalıştırılıp talep artışı
+senaryosunun adaptif modda (seed 1) koşturulmasıyla ölçülmüştür. Ölçümler `analysis/pipeline_report.py` ile
+ClickHouse'taki `pipeline_stats` ve `traffic_metrics` tablolarından alınmıştır.
+
+| Gösterge | Değer |
+|---|---:|
+| Producer'ın gönderdiği kayıt | 54 000 (3600 sim-sn × 15 şerit) |
+| Koşunun gerçek süresi | 720 sn |
+| Spark'a giren veri hızı | 75.6 kayıt/sn |
+| Spark'ın işleme hızı, ortalama (en düşük – en yüksek) | 696 kayıt/sn (300 – 967) |
+| Veri içeren mikro-grup sayısı | 134 |
+| Kavşak başına üretilen pencere | 68 |
+| Ardışık pencereler arasındaki boşluk | her zaman 10 sn (eksik pencere yok) |
+| Spark gecikmesi, ortalama (p95) | 15.38 sn (15.45 sn) |
+| Uçtan uca gecikme, ortalama (6 karar) | 15.82 sn |
+
+Spark'a giren veri hızı, producer'ın ürettiği hızla (15 şerit × saniyede 5 simülasyon adımı = 75 kayıt/sn) aynıdır.
+Yani kayıtlar Kafka'da birikmeden işlenmiştir. Spark'ın işleme hızı, bir mikro-gruptaki kayıt sayısının o grubun
+işlenme süresine bölünmesiyle bulunur ve sistemin kapasitesini gösterir. Ortalama işleme hızı gelen veri hızının
+yaklaşık 9 katıdır. Bu, simülasyon hızı ya da şerit sayısı birkaç kat artırılsa bile tek konteynerdeki Spark'ın
+yeterli olacağını göstermektedir.
+
+Akışın sürekliliği pencere kayıtlarından kontrol edilmiştir. Her kavşakta pencereler 10 sn arayla kesintisiz
+üretilmiştir. Tam pencerelerin hepsinde kayıt sayısı beklenen değerdedir: K1'de 300 (3 şerit × 100 simülasyon
+saniyesi), K2 ve K3'te 600 (6 şerit × 100). Daha az kayıt içeren pencereler yalnızca koşunun başındaki ve sonundaki
+kayan pencerelerdir. Bu pencereler koşu süresinin dışına taşar. Ölçülen gecikmeler 18 koşuluk deneydeki değerlerle
+(15.17 sn ve 15.60 sn) uyumludur.
+
+Bu ölçüm sırasında bir sorun da fark edilmiştir. İmajlar yeniden derlendiği için Spark'ın sorguyu başlatması 92 sn
+sürmüş, producer ise 60 sn sonra veri göndermeye başlamıştır. Spark yalnızca kendisi başladıktan sonra gelen
+kayıtları okuduğu için, koşunun ilk ~30 saniyesinin (yaklaşık 150 simülasyon saniyesi) kayıtları işlenmemiştir. Bu
+dönem bozulma başlamadan önceki ısınma dönemindedir ve Tablo 1'deki trafik göstergeleri Spark'tan değil SUMO'nun
+`tripinfo` çıktısından hesaplandığı için sonuçları etkilemez. 18 koşuluk deneylerde Spark koşulardan önce zaten
+çalıştığından bu durum oluşmamıştır. Sorunun tekrar etmemesi için producer'ın başlangıç beklemesi 120 sn'ye
+çıkarılmıştır.
 
 ## 8. Tartışma
 

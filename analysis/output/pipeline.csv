@@ -1,0 +1,2 @@
+run_id,scenario,mode,seed,windows,late_windows,records,started,finished,spark_delay_avg_s,spark_delay_p95_s,spark_delay_max_s,rps_avg,rps_max,decisions,e2e_avg_s,e2e_p50_s,e2e_p95_s,e2e_max_s
+yogun-adaptive-s1-20261222144648,yogun,adaptive,1,204,0,100830,2026-12-22 14:48:10,2026-12-22 14:59:55.309,15.375558823529413,15.445,15.562,682.528965373691,966.494873046875,6,15.82,15.8195,15.8225,15.823
