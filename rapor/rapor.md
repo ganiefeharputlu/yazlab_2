@@ -2,6 +2,9 @@
 
 Yazılım Geliştirme Laboratuvarı I, Proje II
 
+Gani Efe Harputlu (241307048) · Fatih Yardım (241307083)
+Bilişim Sistemleri Mühendisliği, Teknoloji Fakültesi, Kocaeli Üniversitesi
+
 ## Özet
 
 Bu çalışmada, İzmit'te birbirine bağlı üç sinyalize kavşaktan oluşan gerçek bir yol ağı üzerinde, trafik
@@ -14,19 +17,45 @@ altında koşturulmuştur. Adaptif kontrol, ortalama bekleme süresini talep art
 %19.7 azaltmış; normal trafikte ise sabit plana yakın kalmıştır (%1.9). Verinin üretilmesinden kararın
 uygulanmasına kadar geçen uçtan uca gecikme ortalama 15.6 sn ölçülmüştür.
 
-## 1. Problem Tanımı ve Amaç
+*Anahtar Kelimeler* — adaptif trafik sinyal kontrolü, eşik tabanlı kontrol, gerçek zamanlı veri akışı, SUMO,
+Apache Kafka, Spark Structured Streaming.
+
+## Abstract
+
+This study presents a prototype that monitors traffic through a real-time data stream and selects the signal plan
+with threshold rules on a real road network of three connected signalized intersections in İzmit, Turkey. Lane
+data read from SUMO via TraCI is published to Kafka and aggregated into intersection indicators over sliding
+windows with Spark Structured Streaming; a separate decision service applies threshold rules with hysteresis and
+a minimum control interval, and the selected plan is fed back into the simulation via TraCI. Three scenarios
+(normal, demand surge, capacity reduction) were run with three seeds each under both fixed-time and adaptive
+control. Adaptive control reduced the average waiting time by 62.2% under the demand surge and by 19.7% under
+the capacity reduction, while staying close to the fixed plan in normal traffic (1.9%). The mean end-to-end
+latency from data generation to the application of a decision was measured as 15.6 s.
+
+*Index Terms* — adaptive traffic signal control, threshold-based control, real-time data streaming, SUMO,
+Apache Kafka, Spark Structured Streaming.
+
+## I. Giriş
 
 Sabit zamanlı sinyal planları gün içindeki ortalama talebe göre bir kez ayarlanır ve bu nedenle kısa süreli ya da
 bölgesel değişimlere uyum sağlayamaz. Bir yönde talep aniden arttığında veya bir şerit kapandığında, yeşil süresi
 ihtiyacı karşılamayan yaklaşımlarda kuyruk birikir; kavşaklar birbirine yakınsa bu kuyruk bir sonraki kavşağa da
 taşınır.
 
+Sabit zamanlı planların döngü ve yeşil sürelerinin trafik hacimlerinden hesaplanması Webster'ın çalışmasına
+dayanır [1]. Talebe anlık uyum sağlamak için ise SCOOT [2] ve SCATS [3] gibi adaptif sistemler geliştirilmiş;
+bu sistemler yoldaki dedektörlerden gelen ölçümlere göre sinyal sürelerini sürekli güncellemektedir. Bu
+çalışmada benzer bir uyum fikri, büyük veri araçlarıyla kurulan bir akış hattı üzerinde ve önceden tanımlı planlar
+arasında eşik kurallarıyla geçiş yapılarak ele alınmıştır. Trafik SUMO [4] ile, OpenStreetMap [5] verisinden
+üretilen gerçek bir yol ağı üzerinde simüle edilmiş; veri akışı Apache Kafka [6] ile taşınıp Spark Structured
+Streaming [7] ile işlenmiştir.
+
 Projede öncelikle bağlantılı kavşaklardan gelen akış verisini yakın gerçek zamanlı olarak işleyen bir veri hattı
 kurulması hedeflenmiştir. Bu hattın üzerine, makine öğrenmesi kullanmadan ölçülebilir göstergelere dayanan bir
 eşik kontrol mekanizması yerleştirilmiş ve mekanizma sabit zamanlı kontrolle aynı koşullar altında
 karşılaştırılarak hem trafik performansına hem de sistem gecikmesine etkisi ölçülmüştür.
 
-## 2. Seçilen Gerçek Konum
+## II. Seçilen Gerçek Konum
 
 Çalışma alanı Kocaeli, İzmit'te Doğu Kışla ve Gazi Mustafa Kemal Bulvarı çevresidir. Alan sınırı boylam
 29.949–29.9595, enlem 40.7635–40.7695 olup yaklaşık 900 m × 650 m büyüklüğündedir. Bölge, bir ana arter
@@ -42,17 +71,17 @@ akış bu üç kavşaktan sırayla geçer.
 
 Şekil 1. SUMO ağında K1-K3 kavşakları ve aralarındaki ana arter (sumo-gui).
 
-## 3. Veri ve Senaryo Hazırlama
+## III. Veri ve Senaryo Hazırlama
 
-### 3.1 Yol ağı
+### A. Yol Ağı
 
-Harita OpenStreetMap'ten indirilmiş ve SUMO'nun `netconvert` aracıyla simülasyon ağına dönüştürülmüştür
+Harita OpenStreetMap'ten [5] indirilmiş ve SUMO'nun [4] `netconvert` aracıyla simülasyon ağına dönüştürülmüştür
 (`sumo/map/izmit.netccfg`). Dönüşümde yalnızca binek araç yolları tutulmuş, alan dışına taşan ve ağa bağlı
 olmayan parçalar atılmıştır. Ayrıca birbirine çok yakın OSM düğümleri tek kavşakta birleştirilmiş ve sinyaller OSM
 etiketlerinden tanınmıştır. Ortaya çıkan ağda 160 kavşak, 356 yol parçası ve 6 sinyalize kavşak bulunmakta olup
 bunlardan birbirine bağlı üçü (K1-K3) izlenmekte ve kontrol edilmektedir.
 
-### 3.2 Trafik talebi
+### B. Trafik Talebi
 
 Gerçek sayım verisi kullanılmamış, talep sentetik ve tekrarlanabilir biçimde SUMO akışlarıyla (`flow`)
 üretilmiştir. Akışlar `period="exp(λ)"` ile tanımlandığından araçlar Poisson sürecine göre gelir ve ağa ortalama
@@ -60,6 +89,8 @@ saatte 3600·λ araç girer. Simülasyonun rastgelelik tohumu (seed) aynı tutul
 birebir aynı olurken, farklı seed'ler aynı ortalama talebin farklı örneklerini üretir.
 
 Normal senaryoda ağa saatte yaklaşık 1500 araç girer:
+
+Tablo: Normal senaryodaki araç akışları
 
 | Akış | Güzergâh | araç/saat |
 |---|---|---|
@@ -70,7 +101,7 @@ Normal senaryoda ağa saatte yaklaşık 1500 araç girer:
 | Doğu → Adnan Menderes Blv. | K3 | 150 |
 | Batı → Kavaklar Cd. | K1, K2 | 100 |
 
-### 3.3 Senaryolar
+### C. Senaryolar
 
 Her senaryo 3600 simülasyon saniyesi sürer ve bozulma 900–2700 sn arasında uygulanır. Böylece her koşuda
 bozulmadan önceki, bozulma sırasındaki ve sonraki dönemler birlikte görülebilmektedir.
@@ -86,7 +117,7 @@ edilmeyen başka bir sinyalde (Demokrasi Blv.) oluşmuş ve araçlar K1-K3'e ula
 (ortalama giriş gecikmesi ~395 sn). K1-K3'teki plan değişikliği bu darboğazı etkileyemediği için senaryo,
 kontrol edilen kavşaklarda etkisi ölçülebilen kapasite azalması senaryosuyla değiştirilmiştir.
 
-### 3.4 Sinyal planları
+### D. Sinyal Planları
 
 Her kavşak için önceden tanımlı iki plan vardır (`sumo/tls_plans.add.xml`) ve ikisinde de döngü süresi 90 sn'dir.
 `sabit` planda ana yol ve yan yol eşit yeşil alır (K1'de 42 sn, K2 ve K3'te 39 sn); sabit zamanlı kontrolde bu plan
@@ -97,7 +128,7 @@ yeşili K1'de 60 sn'ye, K2 ve K3'te 57 sn'ye çıkarken yan yolun yeşili sıras
 yükleneni aktif yaptığından bu plan dosyada en sona konmuş, producer da koşu başında bütün kavşakları ayrıca bu
 plana almıştır.
 
-## 4. Yazılım Mimarisi
+## IV. Yazılım Mimarisi
 
 Sistem, her biri kendi Docker konteynerinde çalışan altı servisten oluşur. Servisler birbirini doğrudan çağırmaz;
 aralarındaki bütün veri alışverişi Kafka topic'leri ve ClickHouse tabloları üzerinden yapılır. Bu sayede bir
@@ -124,6 +155,8 @@ gerekiyorsa kararı `signal.decisions` topic'ine bırakır. Producer bu topic'i 
 simülasyon adımında SUMO'da uygular, karar günlüğünü ve uçtan uca gecikmeyi de ClickHouse'a kaydeder. Grafana ise
 ClickHouse'u 5 saniyede bir sorgulayarak kavşakların durumunu, seçili planı ve gecikmeyi gösterir.
 
+Tablo: Servisler ve okuyup yazdıkları veriler
+
 | Servis | Görevi | Okuduğu | Yazdığı |
 |---|---|---|---|
 | `producer` | SUMO'yu yürütür, şerit verisini gönderir, kararları uygular | `signal.decisions` | `traffic.raw`, `signal_decisions`, `latency_log`, `run_summary` |
@@ -135,7 +168,7 @@ ClickHouse'u 5 saniyede bir sorgulayarak kavşakların durumunu, seçili planı 
 
 Tabloda nokta içeren adlar Kafka topic'leri, alt çizgili adlar ClickHouse tablolarıdır.
 
-### 4.1 Producer (SUMO → Kafka)
+### A. Producer (SUMO → Kafka)
 
 Producer, SUMO'yu TraCI ile adım adım yürüten Python servisidir. Her simülasyon saniyesinde K1-K3'e gelen 15
 şeridin her biri için duran araç sayısı (kuyruk), araç sayısı, ortalama hız, bekleme süresi, doluluk ve kavşakta
@@ -153,9 +186,9 @@ Adaptif modda producer `signal.decisions` topic'ini dinler, kendi koşusuna ait 
 adımında `setProgram` ile uygular ve ClickHouse'a karar günlüğü (`signal_decisions`) ile gecikme kaydı
 (`latency_log`) yazar. Böylece analiz (Spark), karar (karar servisi) ve uygulama (producer) ayrı servislerde kalır.
 
-### 4.2 Kafka
+### B. Kafka
 
-Kafka, servisler arasındaki bütün mesajları taşır. Tek düğümlü olarak KRaft modunda çalıştığı için ayrı bir
+Kafka [6], servisler arasındaki bütün mesajları taşır. Tek düğümlü olarak KRaft modunda çalıştığı için ayrı bir
 ZooKeeper servisine gerek yoktur. Konteyner içindeki servisler `kafka:9092`, bilgisayardan bağlanan araçlar
 (örneğin hata ayıklama betikleri) ise `localhost:9094` adresini kullanır; bunun için iki ayrı dinleyici (listener)
 tanımlanmıştır.
@@ -163,6 +196,8 @@ tanımlanmıştır.
 Topic'ler, sistem açılırken tek seferlik çalışan `kafka-init` servisi tarafından oluşturulur. Kafka'nın otomatik
 topic oluşturma özelliği kapatılmıştır, çünkü açık bırakıldığında yanlış yazılmış bir topic adı fark edilmeden yeni
 bir topic açabilir; kapalıyken ise hata hemen görülür.
+
+Tablo: Kafka topic'leri
 
 | Topic | Üreten | Tüketen | Mesaj | Anahtar |
 |---|---|---|---|---|
@@ -184,9 +219,10 @@ servisi her koşu ve kavşak için ayrı bir durum tutar, producer da yalnızca 
 Topic'lerin her biri tek bölümlü (partition) tutulmuştur; veri hızı saniyede yüz kaydın altında olduğundan tek
 bölüm yeterlidir ve mesajların sırası da bu sayede korunur.
 
-### 4.3 Spark Structured Streaming
+### C. Spark Structured Streaming
 
-Spark işi, `traffic.raw` topic'indeki ham şerit kayıtlarını kavşak bazlı göstergelere dönüştürür. PySpark ile
+Spark Structured Streaming [7] işi, `traffic.raw` topic'indeki ham şerit kayıtlarını kavşak bazlı göstergelere
+dönüştürür. PySpark ile
 yazılmış olup Spark 3.5.10 üzerinde, tek konteynerde iki çekirdek kullanan yerel modda (`local[2]`) çalışır.
 Kafka'dan okuma için Spark'ın resmi Kafka bağlayıcısı (`spark-sql-kafka-0-10`) kullanılmıştır.
 
@@ -205,6 +241,8 @@ noktası (checkpoint) dizininde tutulduğundan iş yeniden başladığında Kafk
 
 Her kavşak ve her pencere için hesaplanan göstergeler şunlardır:
 
+Tablo: Spark'ın her kavşak ve pencere için hesapladığı göstergeler
+
 | Sütun | Hesap | Anlamı |
 |---|---|---|
 | `queue_length` | `avg(halting_count)` | Şerit başına ortalama kuyruk (duran araç sayısı) |
@@ -220,31 +258,33 @@ Ortalamalar kavşağın şeritleri ve penceredeki saniyeler üzerinden birlikte 
 bir pencere boyunca boş kalırsa ortalama hız tanımsız olur ve `NULL` olarak saklanır. Bu değerin 0 yazılmamasının
 nedeni, 0 hızın "trafik tamamen durdu" anlamına gelmesi ve gerçekte olanın tam tersini göstermesidir.
 
-Pencere uzunluğunun neden 20 sn seçildiği Bölüm 5.4'te açıklanmıştır. Kayma süresi (10 sn) ise kararın ne sıklıkla
+Pencere uzunluğunun neden 20 sn seçildiği Bölüm V-D'de açıklanmıştır. Kayma süresi (10 sn) ise kararın ne sıklıkla
 güncellendiğini belirler, yani her kavşak için 10 saniyede bir yeni gösterge üretilir. Bir pencerenin sonucunun en
 erken ne zaman yayınlanabileceğini watermark ve pencere uzunluğu belirler: pencerenin son kaydı pencere bitimine
 yakın üretilir ve sonuç, pencere bitiminden sonra watermark süresi (5 sn) dolunca kesinleşir. Spark watermark'ı
 bir mikro-grubun sonunda güncellediği için kesinleşen pencere ancak bir sonraki mikro-grupta yazılır; mikro-gruplar
-5 sn'de bir tetiklendiğinden bu da 5-10 sn'lik ek bir bekleme anlamına gelir. Bölüm 7.3'te ölçülen yaklaşık 15
+5 sn'de bir tetiklendiğinden bu da 5-10 sn'lik ek bir bekleme anlamına gelir. Bölüm VII-C'de ölçülen yaklaşık 15
 sn'lik Spark gecikmesi bu bekleme sürelerinin toplamıdır. Bütün süreler ortam değişkenleriyle (`WINDOW_DURATION`,
 `SLIDE_DURATION`, `WATERMARK`) değiştirilebilir.
 
-### 4.4 Karar servisi
+### D. Karar Servisi
 
 Karar servisi, Spark'ın kavşak bazlı pencere özetlerini `traffic.metrics` topic'inden okuyan bağımsız bir Python
 servisidir. Eşik kurallarını uygular ve plan değişikliği gerekiyorsa kararı `signal.decisions` topic'ine yazar.
 Her karar kavşağı, eski ve yeni planı, yoğunluk seviyesini, gerekçeyi ve zaman damgalarını içerir. Kurallar
-Bölüm 5'te anlatılmıştır; eşiklerin tamamı ortam değişkenleriyle değiştirilebilir ve kod içinde sabit değildir.
+Bölüm V'te anlatılmıştır; eşiklerin tamamı ortam değişkenleriyle değiştirilebilir ve kod içinde sabit değildir.
 
-### 4.5 ClickHouse ve Grafana
+### E. ClickHouse ve Grafana
 
 ClickHouse sütun tabanlı bir analitik veritabanıdır ve zaman damgalı çok sayıda satırın hızla eklenmesine ve zaman
 aralığına göre özetlenmesine uygun olduğu için seçilmiştir. Tablolar ClickHouse ilk kez başladığında
 `clickhouse/init.sql` dosyasıyla otomatik oluşturulur, veriler ise bir Docker volume'ünde kalıcı tutulur.
 
+Tablo: ClickHouse tabloları
+
 | Tablo | Yazan | İçerik |
 |---|---|---|
-| `traffic_metrics` | Spark | Her kavşağın her penceredeki göstergeleri (Bölüm 4.3) |
+| `traffic_metrics` | Spark | Her kavşağın her penceredeki göstergeleri (Bölüm IV-C) |
 | `signal_decisions` | producer | Her plan değişikliği: karar ve uygulama anı, eski/yeni plan, seviye, gerekçe |
 | `latency_log` | producer | Her karar için üretim, Spark, karar ve uygulama zamanları ile uçtan uca gecikme |
 | `pipeline_stats` | Spark | Her mikro-grupta işlenen kayıt sayısı ve saniyede işlenen kayıt |
@@ -273,7 +313,7 @@ servisinde tanımlıdır. Bu şekilde izleme katmanı da kontrol katmanından ay
 seçili plan, ortada kavşak başına kuyruk, bekleme, hız ve doluluk, altta plan değişikliği zaman çizelgesi, gecikme,
 işlenen kayıt/saniye ve karar günlüğü görülmektedir.
 
-### 4.6 Docker Compose
+### F. Docker Compose
 
 Kafka, ClickHouse, Grafana, Spark, karar servisi ve producer tek bir `docker compose up -d` komutuyla başlatılır.
 Producer imajında SUMO 1.29.0 pip paketi olarak kurulu olduğundan bilgisayara ayrıca SUMO kurmak gerekmez. Topic
@@ -291,7 +331,7 @@ karar servisinin başlamış olmasını bekler.
 
 Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması ilk açılışta 90 sn'ye kadar sürebilmektedir. Spark
 yalnızca kendisi başladıktan sonra gelen kayıtları okuduğu için (`startingOffsets=latest`) producer başladıktan
-sonra 120 sn bekler (`START_DELAY_S`); böylece simülasyonun ilk saniyelerinin verisi kaybolmaz (Bölüm 7.3).
+sonra 120 sn bekler (`START_DELAY_S`); böylece simülasyonun ilk saniyelerinin verisi kaybolmaz (Bölüm VII-C).
 
 Spark bir hatayla durursa Docker onu yeniden başlatır (`restart: on-failure`) ve iş kontrol noktasından devam eder.
 Karar servisi, Kafka, ClickHouse ve Grafana da beklenmedik bir şekilde kapanırlarsa kendiliğinden yeniden başlatılır
@@ -311,9 +351,9 @@ verileri `grafana_data` ve `clickhouse_data` volume'lerinde, Spark'ın indirdiğ
 volume'ünde kalıcı tutulur. Kafka mesajları geçici olduğundan onun için volume tanımlanmamış, producer'ın koşu
 özetleri ise `results/compose/` klasörüne yazılmıştır.
 
-## 5. Eşik (Threshold) Mantığı
+## V. Eşik (Threshold) Mantığı
 
-### 5.1 Yoğunluk seviyeleri
+### A. Yoğunluk Seviyeleri
 
 Her pencerede her kavşağın yoğunluk seviyesi iki göstergeye göre belirlenir: penceredeki en uzun şerit kuyruğu
 (`max_queue_length`) ve şerit başına ortalama bekleme süresi (`avg_wait_time`). En uzun kuyruk 8 aracı ya da
@@ -324,7 +364,7 @@ pencereler orta seviyededir.
 Kuyruk için ortalama yerine en uzun şeridin kullanılmasının nedeni, bir kavşakta tek bir yaklaşım tıkandığında boş
 şeritlerin ortalamayı düşürerek tıkanıklığı gizlemesidir.
 
-### 5.2 Karar kuralları
+### B. Karar Kuralları
 
 Bir kavşakta arka arkaya 2 pencere yüksek seviyede kaldığında `ana_yol` planına geçilir, arka arkaya 10 pencere
 düşük seviyede kaldığında ise `sabit` plana dönülür. Plan değiştikten sonra en az 6 pencere boyunca yeni karar
@@ -334,14 +374,14 @@ Plana geçiş ve plandan dönüş için farklı eşikler kullanılması (hystere
 dönüşün yavaş olması sayesinde yoğunluk bir an düşüp tekrar yükseldiğinde plan sürekli değişip durmaz. Minimum
 kontrol aralığı da yeni planın etkisini gösterebilmesi için zaman tanır.
 
-### 5.3 Eşiklerin belirlenmesi
+### C. Eşiklerin Belirlenmesi
 
 Eşikler, sabit planla koşturulan üç senaryonun (3 seed) pencere bazlı kuyruk ve bekleme dağılımlarından
 seçilmiştir. Normal senaryoda en uzun kuyruk pencerelerin %90'ında 6 aracın, bekleme ise 35 sn'nin altında
 kalırken, yoğunluk dönemlerinde K2'de kuyruk 8-12 araca, K1'de bekleme 44 sn ve üstüne çıkmıştır. Eşikler bu iki
 durumu birbirinden ayıracak biçimde belirlenmiştir.
 
-### 5.4 Pencere uzunluğu
+### D. Pencere Uzunluğu
 
 Spark penceresinin en az bir sinyal döngüsünü (90 sn) kapsaması gerekir. Daha kısa bir pencere bazen döngünün
 kırmızı, bazen yeşil kısmına denk geldiğinden bekleme değeri pencereden pencereye zıplar ve "ardışık yüksek pencere"
@@ -349,7 +389,7 @@ kırmızı, bazen yeşil kısmına denk geldiğinden bekleme değeri pencereden 
 tetiklenmemiştir. Bu nedenle 20 sn'lik pencere ve 10 sn'lik kayma seçilmiştir; her pencere 100 simülasyon
 saniyesini kapsar ve 10 sn'de bir (50 simülasyon saniyesi) güncellenir.
 
-## 6. Deneysel Tasarım
+## VI. Deneysel Tasarım
 
 Deneyler üç senaryo (normal, talep artışı, kapasite azalması), iki kontrol yaklaşımı (sabit zamanlı ve eşik tabanlı
 adaptif) ve üç seed (1, 2, 3) ile yürütülmüş, böylece her biri 3600 simülasyon saniyesi süren toplam 18 koşu
@@ -370,14 +410,14 @@ sürdüğü için doğrudan araç/saat olarak okunabilir. Kuyruk uzunluğu ise K
 şeritler ve saniyeler üzerinden ortalamasıdır. Bu gösterge boş şeritleri de içerdiğinden küçük değerler alır
 (0.6–0.9 araç); bu yüzden mutlak değerinden çok iki kontrol yaklaşımı arasındaki fark anlamlıdır.
 
-## 7. Sonuçlar
+## VII. Deney Sonuçları
 
-### 7.1 Trafik performansı
+### A. Trafik Performansı
 
-Tablo 1. Ortalama ± standart sapma (3 seed). İyileşme: adaptif kontrolün sabit zamanlıya göre yüzde farkı,
-pozitif değer daha iyi demektir.
+Tablo VI–VIII'de değerler üç seed üzerinden ortalama ± standart sapma olarak verilmiştir. İyileşme sütunu adaptif
+kontrolün sabit zamanlıya göre yüzde farkını gösterir ve pozitif değer daha iyi demektir.
 
-**Normal**
+Tablo: Trafik performansı: normal senaryo
 
 | Gösterge | Sabit zamanlı | Adaptif | İyileşme (%) |
 |---|---:|---:|---:|
@@ -388,7 +428,7 @@ pozitif değer daha iyi demektir.
 | Ortalama hız (m/sn) | 12.54 ± 0.16 | 12.59 ± 0.14 | +0.4 ± 0.4 |
 | Duruş sayısı | 1.07 ± 0.03 | 1.06 ± 0.03 | +1.0 ± 2.3 |
 
-**Talep artışı**
+Tablo: Trafik performansı: talep artışı
 
 | Gösterge | Sabit zamanlı | Adaptif | İyileşme (%) |
 |---|---:|---:|---:|
@@ -399,7 +439,7 @@ pozitif değer daha iyi demektir.
 | Ortalama hız (m/sn) | 10.12 ± 0.21 | 11.74 ± 0.33 | +16.0 ± 3.3 |
 | Duruş sayısı | 3.05 ± 0.03 | 1.48 ± 0.20 | +51.3 ± 7.1 |
 
-**Kapasite azalması**
+Tablo: Trafik performansı: kapasite azalması
 
 | Gösterge | Sabit zamanlı | Adaptif | İyileşme (%) |
 |---|---:|---:|---:|
@@ -418,7 +458,7 @@ pozitif değer daha iyi demektir.
 
 Şekil 5. Adaptif kontrolün sabit zamanlıya göre yüzde iyileşmesi.
 
-### 7.2 Kontrol kararları
+### B. Kontrol Kararları
 
 18 koşunun 9'u adaptif olup bu koşularda toplam 44 plan değişikliği uygulanmıştır. Değişikliklerin 7'si normal,
 17'si talep artışı, 20'si kapasite azalması senaryosunun üç koşusunda gerçekleşmiş; bunların sırasıyla 4'ü, 9'u ve
@@ -432,10 +472,12 @@ eşiklerin altında kalmıştır. Normal senaryoda kararlar az ve kısa süreli 
 yoğunluk başladıktan kısa süre sonra `ana_yol` planına geçmiş, yoğunluk azalınca `sabit` plana dönmüştür. K1'de
 yoğunluk sırasında bir kez geri dönüp tekrar `ana_yol` planına geçilmiştir. K3 plan değiştirmemiştir.
 
-### 7.3 Sistem performansı
+### C. Sistem Performansı
 
 Uçtan uca gecikme, bir kararın dayandığı son şerit kaydının SUMO'da üretildiği an ile kararın SUMO'da
 uygulandığı an arasındaki süre olarak tanımlanmış ve 9 adaptif koşudaki 44 kararda ölçülmüştür:
+
+Tablo: Uçtan uca gecikmenin aşamaları
 
 | Aşama | Ortalama süre |
 |---|---:|
@@ -453,6 +495,8 @@ Veri hattının yükü ve sürekliliği, projenin `docker compose up` ile deneyl
 ikinci bir bilgisayarda (Docker'a ayrılan bellek 7.7 GB) çalıştırılıp talep artışı senaryosunun adaptif modda
 (seed 1) koşturulmasıyla ayrıca ölçülmüştür. Ölçümler `analysis/pipeline_report.py` ile ClickHouse'taki
 `pipeline_stats` ve `traffic_metrics` tablolarından alınmıştır.
+
+Tablo: Veri hattı yükü ve sürekliliği
 
 | Gösterge | Değer |
 |---|---:|
@@ -481,14 +525,14 @@ sonunda, koşu süresinin dışına taşan kayan pencerelerdir. Ölçülen gecik
 Bu ölçüm sırasında bir sorun da fark edilmiştir. İmajlar yeniden derlendiği için Spark'ın sorguyu başlatması 92 sn
 sürmüş, producer ise 60 sn sonra veri göndermeye başlamıştır. Spark yalnızca kendisi başladıktan sonra gelen
 kayıtları okuduğu için, koşunun ilk ~30 saniyesinin (yaklaşık 150 simülasyon saniyesi) kayıtları işlenmemiştir. Bu
-dönem bozulma başlamadan önceki ısınma dönemindedir ve Tablo 1'deki trafik göstergeleri Spark'tan değil SUMO'nun
+dönem bozulma başlamadan önceki ısınma dönemindedir ve Tablo VI–VIII'deki trafik göstergeleri Spark'tan değil SUMO'nun
 `tripinfo` çıktısından hesaplandığı için sonuçları etkilemez. 18 koşuluk deneylerde Spark koşulardan önce zaten
 çalıştığından bu durum oluşmamıştır. Sorunun tekrar etmemesi için producer'ın başlangıç beklemesi 120 sn'ye
 çıkarılmıştır.
 
-## 8. Tartışma
+## VIII. Tartışma
 
-### 8.1 Adaptif kontrolün etkisi
+### A. Adaptif Kontrolün Etkisi
 
 En büyük iyileşme talep artışı senaryosunda elde edilmiştir. Ana hattaki talep sabit planın ana yola ayırdığı
 kapasiteyi aştığında `ana_yol` planına geçilmesi, bekleme süresini yaklaşık üçte bire, duruş sayısını ise yarıya
@@ -500,7 +544,7 @@ Normal senaryoda ise göstergeler çoğunlukla düşük ve orta seviyede seyretm
 karar verilmiştir. Hysteresis ve minimum kontrol aralığı gereksiz plan geçişlerini sınırladığından sonuçlar sabit
 plana çok yakın çıkmış ve hiçbir senaryoda hiçbir gösterge sabit zamanlı kontrolün gerisine düşmemiştir.
 
-### 8.2 Sınırlamalar ve olası geliştirmeler
+### B. Sınırlamalar ve Olası Geliştirmeler
 
 Sistemin en belirgin sınırlaması kararın yalnızca iki önceden tanımlı plan arasında verilmesidir. Yan yola
 öncelik veren bir plan bulunmadığından, yan yolda oluşan bozulmalarda kontrolün yapabileceği sınırlı kalmaktadır.
@@ -512,7 +556,7 @@ Eşikler bu ağ ve bu talep düzeyleri için veriden seçilmiştir; başka bir a
 ancak ortam değişkeni olarak tanımlanmış olmaları bu işi kolaylaştırmaktadır. Talebin sentetik olması ve gerçek
 sayım verisiyle doğrulanmamış olması da sonuçların genellenmesini sınırlar. Son olarak 15.6 sn'lik gecikme
 yaklaşık bir sinyal döngüsüne karşılık gelmektedir. Daha kısa bir pencere bu gecikmeyi azaltabilir; fakat döngüden
-kısa pencerelerde ölçümün kararsızlaştığı Bölüm 5.4'te görülmüştür. Dolayısıyla gecikme ile ölçüm kararlılığı
+kısa pencerelerde ölçümün kararsızlaştığı Bölüm V-D'de görülmüştür. Dolayısıyla gecikme ile ölçüm kararlılığı
 arasında bir denge gözetilmesi gerekir.
 
 Bu sınırlamalar gelecekteki çalışmalar için de yön göstermektedir. Yan yol öncelikli üçüncü bir planın eklenmesi,
@@ -520,7 +564,21 @@ komşu kavşakların durumunu da dikkate alan koordineli kararlar ve eşiklerin 
 duyarlılık analiziyle seçilmesi, sistemin farklı yoğunluk ve arıza durumlarında da etkili çalışmasını
 sağlayabilir.
 
-## 9. Kullanılan Araçlar, Veri Kaynakları ve Kütüphaneler
+## IX. Sonuç
+
+Bu çalışmada İzmit'teki üç bağlantılı sinyalize kavşak için SUMO, Kafka, Spark Structured Streaming, ClickHouse ve
+Grafana'yı tek bir Docker Compose ortamında bir araya getiren, eşik tabanlı bir adaptif sinyal kontrol prototipi
+geliştirilmiştir. Analiz, karar ve uygulama katmanlarının ayrı servislerde tutulduğu sistem, tek bir komutla başka
+bir bilgisayarda da çalıştırılabilmektedir. Aynı trafik talebi altında yapılan 18 koşuluk karşılaştırmada adaptif
+kontrol, yoğunluk ve bozulma senaryolarında ortalama bekleme süresini %20 ile %62 arasında azaltmış, normal
+trafikte ise gereksiz müdahalede bulunmadan sabit zamanlı kontrolle aynı düzeyde kalmıştır. Uçtan uca gecikmenin
+yaklaşık 15.6 sn olduğu ve bunun büyük kısmının pencere tabanlı hesaplamadan kaynaklandığı görülmüştür. Sonuçlar,
+makine öğrenmesi kullanılmadan da basit ve açıklanabilir eşik kurallarıyla, gerçek zamanlı veri akışı üzerinden
+anlamlı bir trafik iyileşmesi sağlanabildiğini göstermektedir.
+
+## Ek: Kullanılan Araçlar, Veri Kaynakları ve Kütüphaneler
+
+Tablo: Kullanılan araçlar ve kütüphaneler
 
 | Araç / kütüphane | Sürüm | Kullanım |
 |---|---|---|
@@ -536,4 +594,28 @@ sağlayabilir.
 | clickhouse-connect | 1.14.0 | ClickHouse istemcisi |
 | pandas, matplotlib | 3.1.2, 3.11.2 | Sonuç analizi ve grafikler |
 
-Gerçek trafik sayım verisi kullanılmamış, trafik talebi Bölüm 3.2'de anlatıldığı gibi sentetik olarak üretilmiştir.
+Gerçek trafik sayım verisi kullanılmamış, trafik talebi Bölüm III-B'de anlatıldığı gibi sentetik olarak üretilmiştir.
+
+## Kaynaklar
+
+[1] F. V. Webster, "Traffic Signal Settings," *Road Research Technical Paper No. 39*, Road Research Laboratory,
+Londra, 1958.
+
+[2] P. B. Hunt, D. I. Robertson, R. D. Bretherton ve R. I. Winton, "SCOOT - a traffic responsive method of
+coordinating signals," *TRRL Laboratory Report 1014*, Transport and Road Research Laboratory, Crowthorne, 1981.
+
+[3] A. G. Sims ve K. W. Dobinson, "The Sydney coordinated adaptive traffic (SCAT) system philosophy and benefits,"
+*IEEE Transactions on Vehicular Technology*, cilt 29, sayı 2, s. 130–137, 1980.
+
+[4] P. A. Lopez, M. Behrisch, L. Bieker-Walz, J. Erdmann, Y.-P. Flötteröd, R. Hilbrich, L. Lücken, J. Rummel,
+P. Wagner ve E. Wießner, "Microscopic Traffic Simulation using SUMO," *21st IEEE International Conference on
+Intelligent Transportation Systems (ITSC)*, Maui, ABD, 2018, s. 2575–2582.
+
+[5] OpenStreetMap katkıcıları, "OpenStreetMap," https://www.openstreetmap.org (ODbL lisansı).
+
+[6] J. Kreps, N. Narkhede ve J. Rao, "Kafka: a Distributed Messaging System for Log Processing," *Proceedings of the
+NetDB Workshop*, Atina, Yunanistan, 2011.
+
+[7] M. Armbrust, T. Das, J. Torres, B. Yavuz, S. Zhu, R. Xin, A. Ghodsi, I. Stoica ve M. Zaharia, "Structured
+Streaming: A Declarative API for Real-Time Applications in Apache Spark," *Proceedings of the 2018 International
+Conference on Management of Data (SIGMOD)*, Houston, ABD, 2018, s. 601–613.
