@@ -16,31 +16,27 @@ uygulanmasına kadar geçen uçtan uca gecikme ortalama 15.6 sn ölçülmüştü
 
 ## 1. Problem Tanımı ve Amaç
 
-Sabit zamanlı sinyal planları, gün içindeki ortalama talebe göre bir kez ayarlanır ve kısa süreli ya da bölgesel
-değişimlere uyum sağlayamaz. Bir yönde talep aniden arttığında veya bir şerit kapandığında, yeşil süresi
-ihtiyacı karşılamayan yaklaşımlarda kuyruk birikir. Bağlantılı kavşaklarda bu kuyruk bir sonraki kavşağa da taşınır.
+Sabit zamanlı sinyal planları gün içindeki ortalama talebe göre bir kez ayarlanır ve bu nedenle kısa süreli ya da
+bölgesel değişimlere uyum sağlayamaz. Bir yönde talep aniden arttığında veya bir şerit kapandığında, yeşil süresi
+ihtiyacı karşılamayan yaklaşımlarda kuyruk birikir; kavşaklar birbirine yakınsa bu kuyruk bir sonraki kavşağa da
+taşınır.
 
-Bu projenin amacı:
-
-1. Bağlantılı kavşaklardan gelen akış verisini yakın gerçek zamanlı olarak işleyen bir veri hattı kurmak,
-2. Makine öğrenmesi kullanmadan, ölçülebilir göstergelere dayalı bir eşik kontrol mekanizması geliştirmek,
-3. Bu mekanizmayı sabit zamanlı kontrolle aynı koşullar altında karşılaştırıp hem trafik performansına hem de
-   sistem gecikmesine etkisini ölçmektir.
+Projede öncelikle bağlantılı kavşaklardan gelen akış verisini yakın gerçek zamanlı olarak işleyen bir veri hattı
+kurulması hedeflenmiştir. Bu hattın üzerine, makine öğrenmesi kullanmadan ölçülebilir göstergelere dayanan bir
+eşik kontrol mekanizması yerleştirilmiş ve mekanizma sabit zamanlı kontrolle aynı koşullar altında
+karşılaştırılarak hem trafik performansına hem de sistem gecikmesine etkisi ölçülmüştür.
 
 ## 2. Seçilen Gerçek Konum
 
 Çalışma alanı Kocaeli, İzmit'te Doğu Kışla ve Gazi Mustafa Kemal Bulvarı çevresidir. Alan sınırı boylam
-29.949–29.9595, enlem 40.7635–40.7695'tir (yaklaşık 900 m × 650 m). Bu bölge, bir ana arter üzerinde
-kısa aralıklarla dizilmiş sinyalize kavşaklar içerdiği için seçilmiştir. Ana arterde bir kavşakta oluşan kuyruk
-diğer kavşakları doğrudan etkiler.
+29.949–29.9595, enlem 40.7635–40.7695 olup yaklaşık 900 m × 650 m büyüklüğündedir. Bölge, bir ana arter
+üzerinde kısa aralıklarla dizilmiş sinyalize kavşaklar içerdiği için seçilmiştir; bu arterde bir kavşakta oluşan
+kuyruk diğer kavşakları doğrudan etkilemektedir.
 
-| Kavşak | Konum | Komşu kavşağa uzaklık |
-|---|---|---|
-| K1 | Bağdat Cd. / Hacı Bahattin Yatağan Sk. (Doğu Kışla) | K2'ye ~375 m |
-| K2 | Gazi Mustafa Kemal Blv. / Kavaklar Cd. | K3'e ~200 m |
-| K3 | Gazi Mustafa Kemal Blv. / Adnan Menderes Blv. | |
-
-Batıdan doğuya giden ana akış üç kavşaktan sırayla geçer.
+Kontrol edilen kavşaklar batıdan doğuya şöyledir: K1, Doğu Kışla'daki Bağdat Caddesi / Hacı Bahattin Yatağan Sokak
+kavşağıdır. Yaklaşık 375 m doğusunda Gazi Mustafa Kemal Bulvarı ile Kavaklar Caddesi'nin kesiştiği K2, onun da
+yaklaşık 200 m doğusunda aynı bulvarın Adnan Menderes Bulvarı ile kesiştiği K3 yer alır. Batıdan doğuya giden ana
+akış bu üç kavşaktan sırayla geçer.
 
 ![Şekil 1. Çalışma alanının SUMO ağı ve kontrol edilen kavşaklar](sekiller/ag_haritasi.png)
 
@@ -52,16 +48,16 @@ Batıdan doğuya giden ana akış üç kavşaktan sırayla geçer.
 
 Harita OpenStreetMap'ten indirilmiş ve SUMO'nun `netconvert` aracıyla simülasyon ağına dönüştürülmüştür
 (`sumo/map/izmit.netccfg`). Dönüşümde yalnızca binek araç yolları tutulmuş, alan dışına taşan ve ağa bağlı
-olmayan parçalar atılmıştır. Birbirine çok yakın OSM düğümleri tek kavşakta birleştirilmiş, sinyaller OSM
-etiketlerinden tanınmıştır. Ortaya çıkan ağda 160 kavşak, 356 yol parçası ve 6 sinyalize kavşak vardır.
-Bunlardan birbirine bağlı üçü (K1-K3) izlenmekte ve kontrol edilmektedir.
+olmayan parçalar atılmıştır. Ayrıca birbirine çok yakın OSM düğümleri tek kavşakta birleştirilmiş ve sinyaller OSM
+etiketlerinden tanınmıştır. Ortaya çıkan ağda 160 kavşak, 356 yol parçası ve 6 sinyalize kavşak bulunmakta olup
+bunlardan birbirine bağlı üçü (K1-K3) izlenmekte ve kontrol edilmektedir.
 
 ### 3.2 Trafik talebi
 
-Gerçek sayım verisi kullanılmamıştır. Talep, sentetik ve tekrarlanabilir biçimde SUMO akışlarıyla (`flow`)
-üretilmiştir. Akışlar `period="exp(λ)"` ile tanımlanmıştır: araçlar Poisson sürecine göre gelir ve ortalama
+Gerçek sayım verisi kullanılmamış, talep sentetik ve tekrarlanabilir biçimde SUMO akışlarıyla (`flow`)
+üretilmiştir. Akışlar `period="exp(λ)"` ile tanımlandığından araçlar Poisson sürecine göre gelir ve ağa ortalama
 saatte 3600·λ araç girer. Simülasyonun rastgelelik tohumu (seed) aynı tutulduğunda araçların giriş zamanları
-birebir aynı olur. Farklı seed'ler ise aynı ortalama talebin farklı örneklerini üretir.
+birebir aynı olurken, farklı seed'ler aynı ortalama talebin farklı örneklerini üretir.
 
 Normal senaryoda ağa saatte yaklaşık 1500 araç girer:
 
@@ -76,14 +72,14 @@ Normal senaryoda ağa saatte yaklaşık 1500 araç girer:
 
 ### 3.3 Senaryolar
 
-Her senaryo 3600 simülasyon saniyesi sürer. Bozulma 900–2700 sn arasında uygulanır, böylece her koşuda
-bozulmadan önceki, bozulma sırasındaki ve sonraki dönemler görülebilir.
+Her senaryo 3600 simülasyon saniyesi sürer ve bozulma 900–2700 sn arasında uygulanır. Böylece her koşuda
+bozulmadan önceki, bozulma sırasındaki ve sonraki dönemler birlikte görülebilmektedir.
 
-| Senaryo | Tanım | Gerçek hayattaki karşılığı |
-|---|---|---|
-| Normal | Yukarıdaki talep, bozulma yok | Olağan trafik |
-| Talep artışı (`yogun`) | Batıdan doğuya ana hattaki akış 900–2700 sn arasında 500'den 1100 araç/saate çıkar | Belirli bir yönde ani talep artışı (iş çıkışı, etkinlik) |
-| Kapasite azalması | Talep normal. 900–2700 sn arasında K2'nin batı girişinde sağ şerit kapanır | Kaza, arıza ya da yol çalışması |
+Normal senaryoda yukarıdaki talep bozulma olmadan uygulanır ve olağan trafiği temsil eder. Talep artışı
+senaryosunda (`yogun`) batıdan doğuya ana hattaki akış 900. saniyeden itibaren 500'den 1100 araç/saate çıkar ve
+2700. saniyede eski düzeyine döner; bu durum iş çıkışı ya da bir etkinlik gibi belirli bir yöndeki ani talep
+artışına karşılık gelir. Kapasite azalması senaryosunda ise talep normal senaryoyla aynı kalır, ancak aynı zaman
+aralığında K2'nin batı girişindeki sağ şerit kapatılarak bir kaza ya da yol çalışması canlandırılır.
 
 Başlangıçta "yan yoldan yüksek katılım" senaryosu da denenmiştir. Ancak bu senaryoda tıkanma, ağda kontrol
 edilmeyen başka bir sinyalde (Demokrasi Blv.) oluşmuş ve araçlar K1-K3'e ulaşmadan beklemiştir
@@ -92,50 +88,41 @@ kontrol edilen kavşaklarda etkisi ölçülebilen kapasite azalması senaryosuyl
 
 ### 3.4 Sinyal planları
 
-Her kavşak için önceden tanımlı iki plan vardır (`sumo/tls_plans.add.xml`). İkisinde de döngü 90 sn'dir.
-
-| Plan | Ana yol yeşili | Yan yol yeşili | Kullanım |
-|---|---|---|---|
-| `sabit` | 42 sn (K1), 39 sn (K2, K3) | ana yolla aynı | Sabit zamanlı kontrol; her koşu bu planla başlar |
-| `ana_yol` | 60 sn (K1), 57 sn (K2, K3) | 24 sn (K1), 21 sn (K2, K3) | Ana yolda yoğunluk olduğunda seçilir |
+Her kavşak için önceden tanımlı iki plan vardır (`sumo/tls_plans.add.xml`) ve ikisinde de döngü süresi 90 sn'dir.
+`sabit` planda ana yol ve yan yol eşit yeşil alır (K1'de 42 sn, K2 ve K3'te 39 sn); sabit zamanlı kontrolde bu plan
+kullanılır ve her koşu bu planla başlar. Ana yolda yoğunluk olduğunda seçilen `ana_yol` planında ise ana yolun
+yeşili K1'de 60 sn'ye, K2 ve K3'te 57 sn'ye çıkarken yan yolun yeşili sırasıyla 24 ve 21 sn'ye iner.
 
 `sabit` plan, netconvert'in ürettiği varsayılan planın aynısıdır. SUMO birden fazla plan yüklendiğinde son
-yükleneni aktif yaptığı için bu plan dosyada en sona konmuş, producer da koşu başında bütün kavşakları
-ayrıca bu plana almıştır.
+yükleneni aktif yaptığından bu plan dosyada en sona konmuş, producer da koşu başında bütün kavşakları ayrıca bu
+plana almıştır.
 
 ## 4. Yazılım Mimarisi
 
-Sistem, her biri kendi Docker konteynerinde çalışan altı servisten oluşur. Servisler birbirini doğrudan
-çağırmaz. Aralarındaki bütün veri alışverişi Kafka topic'leri ve ClickHouse tabloları üzerinden yapılır. Böylece bir
+Sistem, her biri kendi Docker konteynerinde çalışan altı servisten oluşur. Servisler birbirini doğrudan çağırmaz;
+aralarındaki bütün veri alışverişi Kafka topic'leri ve ClickHouse tabloları üzerinden yapılır. Bu sayede bir
 servis durup yeniden başladığında diğerleri çalışmaya devam eder ve her katman ayrı ayrı değiştirilebilir.
 
 ![Şekil 2. Genel mimari](sekiller/mimari.png)
 
 Şekil 2. Genel mimari. Mavi oklar analiz yolunu, turuncu oklar kontrol yolunu, gri oklar saklama ve izlemeyi gösterir.
 
-Sistemde iki ayrı yol vardır:
+Sistemde iki ayrı yol bulunur. Analiz yolunda (SUMO → Kafka → Spark) ham şerit verisi kavşak bazlı göstergelere
+dönüştürülür; Spark burada yalnızca ölçüm yapar ve karar vermez. Kontrol yolunda ise (Spark çıktısı → karar
+servisi → producer → SUMO) bu göstergelere eşik kuralları uygulanır ve seçilen plan simülasyona geri beslenir.
+Proje tanımının istediği gibi analiz ve kontrol katmanları ayrı servisler olduğundan, Spark'taki pencere hesabı
+değişse bile karar servisi aynı mesaj biçimini okuduğu sürece etkilenmez; eşikler değiştiğinde de Spark'a
+dokunmak gerekmez.
 
-- **Analiz yolu** (SUMO → Kafka → Spark): ham şerit verisi kavşak bazlı göstergelere dönüştürülür. Spark yalnızca
-  ölçer, karar vermez.
-- **Kontrol yolu** (Spark çıktısı → karar servisi → producer → SUMO): göstergelere eşik kuralları uygulanır ve
-  seçilen plan simülasyona geri beslenir.
-
-Proje tanımının istediği gibi analiz ve kontrol katmanları ayrı servislerdir. Spark'taki pencere hesabı değişse de
-karar servisi aynı mesaj biçimini okuduğu sürece etkilenmez. Eşikler değişse de Spark'a dokunmak gerekmez.
-
-**Veri akışı.** Bir şerit kaydının izlediği yol şöyledir:
-
-1. Producer her simülasyon saniyesinde K1-K3'e bağlı 15 şeridin durumunu TraCI ile okur ve her şerit için bir JSON
-   kaydını `traffic.raw` topic'ine yazar. Kayıt üretildiği anın zaman damgasını (`event_time`) taşır.
-2. Spark bu topic'i sürekli okur. Kayıtları kavşak ve zaman penceresine göre gruplayıp ortalama kuyruk, bekleme,
-   hız ve doluluk gibi göstergeleri hesaplar.
-3. Kapanan her pencerenin özeti iki yere yazılır: arşiv ve görselleştirme için ClickHouse'taki `traffic_metrics`
-   tablosuna, karar için `traffic.metrics` topic'ine.
-4. Karar servisi `traffic.metrics` topic'ini okur, eşik kurallarını uygular ve plan değişmesi gerekiyorsa kararı
-   `signal.decisions` topic'ine yazar.
-5. Producer bu topic'i dinler, kararı bir sonraki simülasyon adımında SUMO'da uygular. Karar günlüğünü ve
-   uçtan uca gecikmeyi ClickHouse'a yazar.
-6. Grafana ClickHouse'u 5 saniyede bir sorgulayarak kavşakların durumunu, seçili planı ve gecikmeyi gösterir.
+Bir şerit kaydı sistemde şu yolu izler. Producer her simülasyon saniyesinde K1-K3'e bağlı 15 şeridin durumunu
+TraCI ile okur ve her şerit için, üretildiği anın zaman damgasını (`event_time`) taşıyan bir JSON kaydını
+`traffic.raw` topic'ine yazar. Spark bu topic'i sürekli okuyarak kayıtları kavşak ve zaman penceresine göre
+gruplar, ortalama kuyruk, bekleme, hız ve doluluk gibi göstergeleri hesaplar. Kapanan her pencerenin özeti hem
+arşiv ve görselleştirme için ClickHouse'taki `traffic_metrics` tablosuna hem de karar için `traffic.metrics`
+topic'ine yazılır. Karar servisi bu topic'ten okuduğu özetlere eşik kurallarını uygular ve plan değişmesi
+gerekiyorsa kararı `signal.decisions` topic'ine bırakır. Producer bu topic'i dinleyerek kararı bir sonraki
+simülasyon adımında SUMO'da uygular, karar günlüğünü ve uçtan uca gecikmeyi de ClickHouse'a kaydeder. Grafana ise
+ClickHouse'u 5 saniyede bir sorgulayarak kavşakların durumunu, seçili planı ve gecikmeyi gösterir.
 
 | Servis | Görevi | Okuduğu | Yazdığı |
 |---|---|---|---|
@@ -150,18 +137,16 @@ Tabloda nokta içeren adlar Kafka topic'leri, alt çizgili adlar ClickHouse tabl
 
 ### 4.1 Producer (SUMO → Kafka)
 
-Producer, SUMO'yu TraCI ile adım adım yürüten Python servisidir. Her simülasyon saniyesinde K1-K3'e gelen
-15 şeridin her biri için bir kayıt üretir ve `traffic.raw` topic'ine gönderir. Kayıtta duran araç sayısı
-(kuyruk), araç sayısı, ortalama hız, bekleme süresi, doluluk ve kavşakta çalışan plan bulunur. Şeritler ve
-geldikleri yön (K, B, G, D) kodda yazılı değildir. Producer bunları kavşak kimliklerinden
-(`sumo/intersections.json`) ve şerit geometrisinden kendisi bulur. Bu sayede başka bir ağa geçmek için yalnızca bu
-dosyanın değişmesi yeterlidir.
+Producer, SUMO'yu TraCI ile adım adım yürüten Python servisidir. Her simülasyon saniyesinde K1-K3'e gelen 15
+şeridin her biri için duran araç sayısı (kuyruk), araç sayısı, ortalama hız, bekleme süresi, doluluk ve kavşakta
+çalışan planı içeren bir kayıt üretip `traffic.raw` topic'ine gönderir. Şeritler ve geldikleri yön (K, B, G, D)
+kodda yazılı değildir; producer bunları kavşak kimliklerinden (`sumo/intersections.json`) ve şerit geometrisinden
+kendisi bulur. Dolayısıyla başka bir ağa geçmek için yalnızca bu dosyanın değiştirilmesi yeterlidir.
 
-Şerit boşken SUMO ortalama hız olarak şeridin hız sınırını döndürür. Bu değer ortalamayı yükselttiği için
-boş şeritlerde hız gönderilmez (`null`).
-
-Spark pencereleri gerçek saate göre açtığı için simülasyon ayarlanabilir bir hızla ilerletilir. Deneylerde 5 kat
-hız kullanılmıştır: gerçek 1 saniyede 5 simülasyon saniyesi geçer, bir saatlik koşu 12 dakika sürer.
+Şerit boşken SUMO ortalama hız olarak şeridin hız sınırını döndürmektedir. Bu değer ortalamayı yapay olarak
+yükselteceği için boş şeritlerde hız gönderilmez (`null`). Öte yandan Spark pencereleri gerçek saate göre açtığından
+simülasyon ayarlanabilir bir hızla ilerletilir; deneylerde kullanılan 5 kat hızda gerçek 1 saniyede 5 simülasyon
+saniyesi geçer ve bir saatlik koşu 12 dakika sürer.
 
 SUMO'ya TraCI ile yalnızca bir istemci bağlanabildiği için karar servisinin kararlarını da producer uygular.
 Adaptif modda producer `signal.decisions` topic'ini dinler, kendi koşusuna ait kararı bir sonraki simülasyon
@@ -170,14 +155,14 @@ adımında `setProgram` ile uygular ve ClickHouse'a karar günlüğü (`signal_d
 
 ### 4.2 Kafka
 
-Kafka, servisler arasındaki bütün mesajları taşır. Tek düğümlü olarak KRaft modunda çalışır, yani ayrı bir
+Kafka, servisler arasındaki bütün mesajları taşır. Tek düğümlü olarak KRaft modunda çalıştığı için ayrı bir
 ZooKeeper servisine gerek yoktur. Konteyner içindeki servisler `kafka:9092`, bilgisayardan bağlanan araçlar
-(örneğin hata ayıklama betikleri) `localhost:9094` adresini kullanır. Bunun için iki ayrı dinleyici (listener)
+(örneğin hata ayıklama betikleri) ise `localhost:9094` adresini kullanır; bunun için iki ayrı dinleyici (listener)
 tanımlanmıştır.
 
 Topic'ler, sistem açılırken tek seferlik çalışan `kafka-init` servisi tarafından oluşturulur. Kafka'nın otomatik
-topic oluşturma özelliği kapatılmıştır. Böylece yanlış yazılmış bir topic adı fark edilmeden yeni bir topic açmaz,
-hata hemen görülür.
+topic oluşturma özelliği kapatılmıştır, çünkü açık bırakıldığında yanlış yazılmış bir topic adı fark edilmeden yeni
+bir topic açabilir; kapalıyken ise hata hemen görülür.
 
 | Topic | Üreten | Tüketen | Mesaj | Anahtar |
 |---|---|---|---|---|
@@ -194,35 +179,31 @@ Mesajlar JSON biçimindedir. Örnek bir `traffic.raw` kaydı:
  "occupancy": 0.42, "current_program": "sabit"}
 ```
 
-Her mesaj koşu kimliğini (`run_id`) taşıdığı için art arda yapılan koşuların verisi birbirine karışmaz. Karar
-servisi her koşu ve kavşak için ayrı bir durum tutar, producer da yalnızca kendi koşusuna ait kararları uygular. Her topic tek bölümlü (partition) tutulmuştur.
-Veri hızı saniyede yüz kaydın altında olduğu için tek bölüm yeterlidir ve mesajların sırası korunur.
+Her mesaj koşu kimliğini (`run_id`) taşıdığından art arda yapılan koşuların verisi birbirine karışmaz: karar
+servisi her koşu ve kavşak için ayrı bir durum tutar, producer da yalnızca kendi koşusuna ait kararları uygular.
+Topic'lerin her biri tek bölümlü (partition) tutulmuştur; veri hızı saniyede yüz kaydın altında olduğundan tek
+bölüm yeterlidir ve mesajların sırası da bu sayede korunur.
 
 ### 4.3 Spark Structured Streaming
 
 Spark işi, `traffic.raw` topic'indeki ham şerit kayıtlarını kavşak bazlı göstergelere dönüştürür. PySpark ile
-yazılmıştır ve Spark 3.5.10 üzerinde, tek konteynerde iki çekirdek kullanan yerel modda (`local[2]`) çalışır.
-Kafka'dan okuma için Spark'ın resmi Kafka bağlayıcısı (`spark-sql-kafka-0-10`) kullanılır.
+yazılmış olup Spark 3.5.10 üzerinde, tek konteynerde iki çekirdek kullanan yerel modda (`local[2]`) çalışır.
+Kafka'dan okuma için Spark'ın resmi Kafka bağlayıcısı (`spark-sql-kafka-0-10`) kullanılmıştır.
 
-**İşleme adımları:**
+Kafka'dan gelen her mesajın JSON içeriği önce sabit bir şemaya göre sütunlara açılır ve kavşak kimliği ya da zaman
+damgası olmayan bozuk kayıtlar atılır. Pencereler, mesajın Kafka'ya ulaştığı ana göre değil producer'ın kaydı
+ürettiği ana (`event_time`) göre açılır; böylece Kafka'da kısa bir gecikme olsa bile kayıt doğru pencereye düşer.
+Kayıtlar 20 saniyelik ve 10 saniyede bir kayan pencerelerde (sliding window) toplanır. Gruplama anahtarı
+`run_id, scenario, mode, seed, intersection_id` olduğu için her koşunun her kavşağı ayrı hesaplanır.
 
-1. **Okuma ve ayrıştırma.** Kafka'dan gelen her mesajın JSON içeriği sabit bir şemaya göre sütunlara açılır.
-   Kavşak kimliği ya da zaman damgası olmayan bozuk kayıtlar atılır.
-2. **Olay zamanı.** Pencereler mesajın Kafka'ya ulaştığı ana göre değil, producer'ın kaydı ürettiği ana
-   (`event_time`) göre açılır. Böylece Kafka'da kısa bir gecikme olsa bile kayıt doğru pencereye düşer.
-3. **Pencereleme.** Kayıtlar 20 saniyelik, 10 saniyede bir kayan pencerelerde (sliding window) toplanır.
-   Gruplama anahtarı `run_id, scenario, mode, seed, intersection_id` olduğu için her koşunun her kavşağı ayrı
-   hesaplanır.
-4. **Watermark.** Spark, bir pencere kapandıktan sonra geç gelebilecek kayıtlar için 5 saniye daha bekler.
-   Bu süre geçince pencere kesinleşir ve sonucu bir kez yazılır (`append` çıktı modu). Böylece aynı pencere için
-   ClickHouse'a birden fazla satır yazılmaz. Watermark'tan sonra gelen kayıtlar dikkate alınmaz.
-5. **Yazma.** Her mikro-grupta (5 sn'de bir) kesinleşen pencereler `foreachBatch` ile iki yere yazılır:
-   ClickHouse'taki `traffic_metrics` tablosuna ve karar servisi için `traffic.metrics` topic'ine.
+Spark, bir pencere kapandıktan sonra geç gelebilecek kayıtlar için 5 saniye daha bekler (watermark). Bu süre
+dolduğunda pencere kesinleşir ve sonucu `append` çıktı modunda yalnızca bir kez yazılır; dolayısıyla aynı pencere
+için ClickHouse'a birden fazla satır yazılmaz, watermark'tan sonra gelen kayıtlar ise dikkate alınmaz. Her
+mikro-grupta (5 sn'de bir) kesinleşen pencereler `foreachBatch` ile hem ClickHouse'taki `traffic_metrics`
+tablosuna hem de karar servisi için `traffic.metrics` topic'ine yazılır. Spark'ın ilerleme durumu bir kontrol
+noktası (checkpoint) dizininde tutulduğundan iş yeniden başladığında Kafka'da kaldığı yerden devam eder.
 
-Spark'ın ilerleme durumu bir kontrol noktası (checkpoint) dizininde tutulur. İş yeniden başladığında Kafka'da
-kaldığı yerden devam eder.
-
-**Hesaplanan göstergeler** (her kavşak ve her pencere için):
+Her kavşak ve her pencere için hesaplanan göstergeler şunlardır:
 
 | Sütun | Hesap | Anlamı |
 |---|---|---|
@@ -235,31 +216,31 @@ kaldığı yerden devam eder.
 | `record_count` | `count(*)` | Penceredeki kayıt sayısı (verinin eksiksiz gelip gelmediğini gösterir) |
 | `last_event_time` | `max(event_time)` | Penceredeki en son kaydın üretildiği an (gecikme ölçümü için) |
 
-Ortalamalar, kavşağın şeritleri ve penceredeki saniyeler üzerinden birlikte alınır. Bir kavşağın bütün şeritleri
-bir pencere boyunca boşsa ortalama hız tanımsızdır ve `NULL` olarak saklanır. Bu değer 0 yazılmamıştır, çünkü
-0 hız "trafik tamamen durdu" anlamına gelir ve tam tersi bir durumu gösterirdi.
+Ortalamalar kavşağın şeritleri ve penceredeki saniyeler üzerinden birlikte alınır. Bir kavşağın bütün şeritleri
+bir pencere boyunca boş kalırsa ortalama hız tanımsız olur ve `NULL` olarak saklanır. Bu değerin 0 yazılmamasının
+nedeni, 0 hızın "trafik tamamen durdu" anlamına gelmesi ve gerçekte olanın tam tersini göstermesidir.
 
-**Pencere ayarlarının etkisi.** Pencere uzunluğunun neden 20 sn seçildiği Bölüm 5.4'te anlatılmıştır. Kayma
-süresi (10 sn) kararın ne sıklıkla güncellendiğini belirler: her kavşak için 10 saniyede bir yeni gösterge üretilir.
-Watermark ve pencere uzunluğu, bir pencerenin sonucunun en erken ne zaman yayınlanabileceğini belirler. Bir
-pencerenin son kaydı pencere bitimine yakın üretilir. Sonuç, pencere bitiminden sonra watermark süresi (5 sn) dolduğunda kesinleşir. Spark watermark'ı bir
-mikro-grubun sonunda güncellediği için kesinleşen pencere bir sonraki mikro-grupta yazılır. Mikro-gruplar 5 sn'de bir
-tetiklendiğinden bu, 5-10 sn'lik ek bekleme demektir. Bölüm 7.3'te ölçülen yaklaşık 15 sn'lik Spark gecikmesi
-bu bekleme sürelerinin toplamıdır. Bütün süreler ortam değişkenleriyle (`WINDOW_DURATION`,
+Pencere uzunluğunun neden 20 sn seçildiği Bölüm 5.4'te açıklanmıştır. Kayma süresi (10 sn) ise kararın ne sıklıkla
+güncellendiğini belirler, yani her kavşak için 10 saniyede bir yeni gösterge üretilir. Bir pencerenin sonucunun en
+erken ne zaman yayınlanabileceğini watermark ve pencere uzunluğu belirler: pencerenin son kaydı pencere bitimine
+yakın üretilir ve sonuç, pencere bitiminden sonra watermark süresi (5 sn) dolunca kesinleşir. Spark watermark'ı
+bir mikro-grubun sonunda güncellediği için kesinleşen pencere ancak bir sonraki mikro-grupta yazılır; mikro-gruplar
+5 sn'de bir tetiklendiğinden bu da 5-10 sn'lik ek bir bekleme anlamına gelir. Bölüm 7.3'te ölçülen yaklaşık 15
+sn'lik Spark gecikmesi bu bekleme sürelerinin toplamıdır. Bütün süreler ortam değişkenleriyle (`WINDOW_DURATION`,
 `SLIDE_DURATION`, `WATERMARK`) değiştirilebilir.
 
 ### 4.4 Karar servisi
 
-Karar servisi, Spark'ın kavşak bazlı pencere özetlerini `traffic.metrics` topic'inden okuyan bağımsız bir
-Python servisidir. Eşik kurallarını uygular ve plan değişikliği gerekiyorsa kararı `signal.decisions` topic'ine
-yazar. Her karar; kavşak, eski ve yeni plan, yoğunluk seviyesi, gerekçe ve zaman damgalarını içerir. Kurallar
-Bölüm 5'te anlatılmıştır. Eşiklerin tamamı ortam değişkenleriyle değiştirilebilir, kod içinde sabit değildir.
+Karar servisi, Spark'ın kavşak bazlı pencere özetlerini `traffic.metrics` topic'inden okuyan bağımsız bir Python
+servisidir. Eşik kurallarını uygular ve plan değişikliği gerekiyorsa kararı `signal.decisions` topic'ine yazar.
+Her karar kavşağı, eski ve yeni planı, yoğunluk seviyesini, gerekçeyi ve zaman damgalarını içerir. Kurallar
+Bölüm 5'te anlatılmıştır; eşiklerin tamamı ortam değişkenleriyle değiştirilebilir ve kod içinde sabit değildir.
 
 ### 4.5 ClickHouse ve Grafana
 
-**ClickHouse** sütun tabanlı bir analitik veritabanıdır. Zaman damgalı çok sayıda satırın hızla eklenmesi ve
-zaman aralığına göre özetlenmesi için uygun olduğundan seçilmiştir. Tablolar ClickHouse ilk kez başladığında
-`clickhouse/init.sql` dosyasıyla otomatik oluşturulur ve veriler bir Docker volume'ünde kalıcı tutulur.
+ClickHouse sütun tabanlı bir analitik veritabanıdır ve zaman damgalı çok sayıda satırın hızla eklenmesine ve zaman
+aralığına göre özetlenmesine uygun olduğu için seçilmiştir. Tablolar ClickHouse ilk kez başladığında
+`clickhouse/init.sql` dosyasıyla otomatik oluşturulur, veriler ise bir Docker volume'ünde kalıcı tutulur.
 
 | Tablo | Yazan | İçerik |
 |---|---|---|
@@ -270,27 +251,21 @@ zaman aralığına göre özetlenmesi için uygun olduğundan seçilmiştir. Tab
 | `run_summary` | producer | Koşu sonunda SUMO `tripinfo` çıktısından hesaplanan özet göstergeler |
 
 Tabloların hepsi `MergeTree` motorunu kullanır ve önce koşu kimliğine (`run_id`), sonra kavşağa ve zamana göre
-sıralanır. Grafana'nın ve analiz betiklerinin sorguları hep tek bir koşu ve zaman aralığı için yapıldığından bu
-sıralama sorguların yalnızca ilgili bölümü okumasını sağlar. Kavşak, senaryo ve mod gibi az sayıda farklı değer
-alan sütunlar `LowCardinality` tipindedir. Bu tip, tekrar eden metinleri sözlükle saklayarak yer kazandırır.
+sıralanır. Grafana'nın ve analiz betiklerinin sorguları her zaman tek bir koşu ve zaman aralığı için yapıldığından,
+bu sıralama sayesinde sorgular yalnızca ilgili bölümü okur. Kavşak, senaryo ve mod gibi az sayıda farklı değer
+alan sütunlar ise tekrar eden metinleri sözlükle saklayarak yer kazandıran `LowCardinality` tipindedir.
 
-**Grafana** paneli ClickHouse'a resmi ClickHouse eklentisiyle bağlanır. Veri kaynağı ve pano, dosyalardan otomatik
-yüklenir (provisioning). Sistem açıldığında `http://localhost:3000` adresinde elle hiçbir ayar yapmadan hazırdır.
-Pano 5 saniyede bir yenilenir. Üstteki listeden izlenecek koşu seçilir.
+Grafana paneli ClickHouse'a resmi ClickHouse eklentisiyle bağlanır. Veri kaynağı ve pano dosyalardan otomatik
+yüklendiği (provisioning) için sistem açıldığında `http://localhost:3000` adresinde elle hiçbir ayar yapmadan
+hazırdır. Pano 5 saniyede bir yenilenir ve izlenecek koşu üstteki listeden seçilir. Panonun üst kısmında her
+kavşağın son penceredeki kuyruğu renkli göstergelerle ve her kavşakta o an çalışan plan bir tabloyla verilir.
+Ortada `traffic_metrics` tablosundan beslenen dört zaman serisi paneli kavşak başına kuyruk, bekleme, hız ve
+doluluğu gösterir. Alt kısımda ise her kavşakta devredeki planın zamana göre değişimini gösteren kontrol
+değişiklikleri zaman çizelgesi, ortalama uçtan uca gecikme, Spark işleme gecikmesi, Spark'ın saniyede işlediği kayıt
+sayısı ve son 20 plan değişikliğini gerekçeleriyle listeleyen karar günlüğü yer alır.
 
-| Panel | Gösterdiği | Kaynak |
-|---|---|---|
-| K1 / K2 / K3 anlık kuyruk | Her kavşağın son penceredeki kuyruğu (renkli gösterge) | `traffic_metrics` |
-| Seçili sinyal planı | Her kavşakta o an çalışan plan | `signal_decisions` |
-| Kuyruk, bekleme, hız, doluluk | Kavşak başına zaman serileri (4 panel) | `traffic_metrics` |
-| Kontrol değişiklikleri zaman çizelgesi | Her kavşakta devredeki planın zamana göre değişimi | `traffic_metrics`, `signal_decisions` |
-| Uçtan uca gecikme | Üretimden kararın uygulanmasına geçen ortalama süre | `latency_log` |
-| Spark işleme gecikmesi | Pencerenin son kaydı ile Spark sonucunun yazılması arası | `traffic_metrics` |
-| İşlenen kayıt / saniye | Spark'ın veri işleme hızı | `pipeline_stats` |
-| Karar günlüğü | Son 20 plan değişikliği ve gerekçesi | `signal_decisions` |
-
-Paneldeki kuyruk renkleri (yeşil, turuncu, kırmızı) yalnızca görseldir. Plan değişikliğini tetikleyen eşikler
-karar servisindedir. Bu sayede izleme katmanı da kontrol katmanından ayrı tutulmuştur.
+Paneldeki kuyruk renkleri (yeşil, turuncu, kırmızı) yalnızca görseldir; plan değişikliğini tetikleyen eşikler karar
+servisinde tanımlıdır. Bu şekilde izleme katmanı da kontrol katmanından ayrı tutulmuştur.
 
 ![Şekil 3. Grafana paneli](sekiller/grafana_pano.jpg)
 
@@ -300,130 +275,100 @@ işlenen kayıt/saniye ve karar günlüğü görülmektedir.
 
 ### 4.6 Docker Compose
 
-Kafka, ClickHouse, Grafana, Spark, karar servisi ve producer tek bir `docker compose up -d` komutuyla
-başlatılır. Producer imajında SUMO 1.29.0 pip paketi olarak kuruludur, bu yüzden bilgisayara ayrıca SUMO
-kurmak gerekmez. Bütün ayarlar (topic adları, adresler, pencere süreleri, eşikler, senaryo) ortam
-değişkenleriyle verilir.
+Kafka, ClickHouse, Grafana, Spark, karar servisi ve producer tek bir `docker compose up -d` komutuyla başlatılır.
+Producer imajında SUMO 1.29.0 pip paketi olarak kurulu olduğundan bilgisayara ayrıca SUMO kurmak gerekmez. Topic
+adları, adresler, pencere süreleri, eşikler ve senaryo gibi bütün ayarlar ortam değişkenleriyle verilir ve
+`.env` dosyasından okunur. Dosya yoksa `docker-compose.yml` içindeki varsayılanlar kullanılır; bu varsayılanlar
+deneylerdeki değerlerle aynı olduğu için projeyi yeni indiren biri hiçbir ayar yapmadan deney koşullarını elde
+eder. Örnek değerler açıklamalarıyla birlikte `.env.example` dosyasında verilmiştir.
 
-Ayarlar `.env` dosyasından okunur. Dosya yoksa `docker-compose.yml` içindeki varsayılanlar kullanılır.
-Bu varsayılanlar deneylerde kullanılan değerlerle aynıdır, bu yüzden projeyi yeni indiren biri hiçbir ayar
-yapmadan deneylerdeki koşulları elde eder. Örnek değerler `.env.example` dosyasında açıklamalarıyla birlikte verilmiştir.
+Servislerin hazır olmadan birbirine bağlanmaya çalışmaması için `depends_on` koşulları ve sağlık kontrolleri
+(healthcheck) kullanılmıştır. Kafka'nın sağlığı API isteğine yanıt verip vermediğinden, ClickHouse'unki `/ping`,
+Grafana'nınki `/api/health` adresinden anlaşılır. Topic'leri oluşturan `kafka-init` Kafka sağlıklı olunca çalışıp
+kapanır, Grafana ise ClickHouse'un sağlıklı olmasını bekler. Spark `kafka-init` başarıyla bitip ClickHouse
+sağlıklı olduğunda, karar servisi de `kafka-init` bittiğinde başlar. Producer bunların hepsine ek olarak Spark ve
+karar servisinin başlamış olmasını bekler.
 
-**Başlatma sırası.** Servislerin hazır olmadan birbirine bağlanmaya çalışmaması için `depends_on` koşulları ve
-sağlık kontrolleri (healthcheck) kullanılmıştır:
+Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması ilk açılışta 90 sn'ye kadar sürebilmektedir. Spark
+yalnızca kendisi başladıktan sonra gelen kayıtları okuduğu için (`startingOffsets=latest`) producer başladıktan
+sonra 120 sn bekler (`START_DELAY_S`); böylece simülasyonun ilk saniyelerinin verisi kaybolmaz (Bölüm 7.3).
 
-| Servis | Başlamadan önce beklediği | Sağlık kontrolü |
-|---|---|---|
-| `kafka` | | Kafka'ya API isteği atılabiliyor mu |
-| `clickhouse` | | `/ping` adresi yanıt veriyor mu |
-| `kafka-init` | Kafka sağlıklı | (topic'leri oluşturup kapanır) |
-| `grafana` | ClickHouse sağlıklı | `/api/health` adresi yanıt veriyor mu |
-| `spark` | `kafka-init` başarıyla bitti, ClickHouse sağlıklı | |
-| `controller` | `kafka-init` başarıyla bitti | |
-| `producer` | `kafka-init` bitti, ClickHouse sağlıklı, Spark ve karar servisi başladı | |
-
-Spark'ın Kafka bağlayıcısını yükleyip ilk sorguyu başlatması ilk açılışta 90 sn'ye kadar sürebilir. Spark yalnızca
-kendisi başladıktan sonra gelen kayıtları okuduğu için (`startingOffsets=latest`), producer başladıktan sonra
-120 sn bekler (`START_DELAY_S`). Böylece simülasyonun ilk saniyelerinin verisi kaybolmaz (Bölüm 7.3).
-
-**Hata durumunda davranış.** Spark bir hatayla durursa Docker onu yeniden başlatır (`restart: on-failure`) ve iş
-kontrol noktasından devam eder. Karar servisi, Kafka, ClickHouse ve Grafana da beklenmedik bir şekilde kapanırlarsa
-kendiliğinden yeniden başlatılır (`unless-stopped`). Bu, örneğin bilgisayar yeniden açıldığında Spark'ın Kafka'dan
-önce kalkıp hata vermesi gibi durumlarda sistemin elle müdahale olmadan toparlanmasını sağlar.
-Producer ise bir koşu yapıp kapanan bir servistir (`restart: "no"`). Varsayılan olarak talep artışı senaryosunu
-adaptif modda koşar. Başka bir koşu şu komutla başlatılır:
+Spark bir hatayla durursa Docker onu yeniden başlatır (`restart: on-failure`) ve iş kontrol noktasından devam eder.
+Karar servisi, Kafka, ClickHouse ve Grafana da beklenmedik bir şekilde kapanırlarsa kendiliğinden yeniden başlatılır
+(`unless-stopped`). Bu ayar, örneğin bilgisayar yeniden açıldığında Spark'ın Kafka'dan önce kalkıp hata vermesi gibi
+durumlarda sistemin elle müdahale gerektirmeden toparlanmasını sağlar. Producer ise bir koşu yapıp kapanan bir
+servistir (`restart: "no"`) ve varsayılan olarak talep artışı senaryosunu adaptif modda koşar. Başka bir koşu şu
+komutla başlatılabilir:
 
 ```
 docker compose run --rm -e SCENARIO=normal -e CONTROL_MODE=fixed -e SEED=2 producer
 ```
 
-**Portlar ve kalıcı veri.**
-
-| Servis | Bilgisayardan erişim | Kalıcı veri (volume) |
-|---|---|---|
-| Grafana | `http://localhost:3000` | `grafana_data` |
-| ClickHouse | `http://localhost:8123` (HTTP arayüzü) | `clickhouse_data` |
-| Kafka | `localhost:9094` | (yok, mesajlar geçicidir) |
-| Spark | (dışarı açık değil) | `spark_ivy` (indirilen Kafka bağlayıcısı) |
-| producer, controller | (dışarı açık değil) | koşu özetleri `results/compose/` klasörüne yazılır |
-
 Servisler kendi aralarında Docker'ın oluşturduğu iç ağ üzerinden servis adlarıyla (`kafka:9092`,
-`clickhouse:8123`) haberleşir. Dışarı yalnızca kullanıcının erişmesi gereken portlar açılmıştır.
+`clickhouse:8123`) haberleşir ve dışarıya yalnızca kullanıcının erişmesi gereken portlar açılmıştır: Grafana
+`localhost:3000`, ClickHouse'un HTTP arayüzü `localhost:8123` ve Kafka `localhost:9094`. Grafana ve ClickHouse
+verileri `grafana_data` ve `clickhouse_data` volume'lerinde, Spark'ın indirdiği Kafka bağlayıcısı `spark_ivy`
+volume'ünde kalıcı tutulur. Kafka mesajları geçici olduğundan onun için volume tanımlanmamış, producer'ın koşu
+özetleri ise `results/compose/` klasörüne yazılmıştır.
 
 ## 5. Eşik (Threshold) Mantığı
 
 ### 5.1 Yoğunluk seviyeleri
 
-Her pencere için her kavşağın yoğunluk seviyesi iki göstergeden belirlenir: penceredeki en uzun şerit kuyruğu
-(`max_queue_length`) ve şerit başına ortalama bekleme süresi (`avg_wait_time`).
+Her pencerede her kavşağın yoğunluk seviyesi iki göstergeye göre belirlenir: penceredeki en uzun şerit kuyruğu
+(`max_queue_length`) ve şerit başına ortalama bekleme süresi (`avg_wait_time`). En uzun kuyruk 8 aracı ya da
+ortalama bekleme 40 sn'yi bulduğunda seviye yüksek kabul edilir. Seviyenin düşük sayılması için ise iki koşulun
+birlikte sağlanması, yani kuyruğun 5 aracı ve beklemenin 20 sn'yi aşmaması gerekir. Bu iki durumun arasında kalan
+pencereler orta seviyededir.
 
-| Seviye | Koşul |
-|---|---|
-| Yüksek | en uzun kuyruk ≥ 8 araç **veya** ortalama bekleme ≥ 40 sn |
-| Düşük | en uzun kuyruk ≤ 5 araç **ve** ortalama bekleme ≤ 20 sn |
-| Orta | diğer durumlar |
-
-Kuyruk için ortalama yerine en uzun şerit kullanılmıştır. Bir kavşakta tek bir yaklaşım tıkandığında, boş
-şeritler ortalamayı düşürüp tıkanıklığı gizlemektedir.
+Kuyruk için ortalama yerine en uzun şeridin kullanılmasının nedeni, bir kavşakta tek bir yaklaşım tıkandığında boş
+şeritlerin ortalamayı düşürerek tıkanıklığı gizlemesidir.
 
 ### 5.2 Karar kuralları
 
-- **2 ardışık yüksek pencere** → `ana_yol` planı
-- **10 ardışık düşük pencere** → `sabit` plana dönüş
-- Plan değiştikten sonra **en az 6 pencere** yeni karar verilmez (minimum kontrol aralığı)
+Bir kavşakta arka arkaya 2 pencere yüksek seviyede kaldığında `ana_yol` planına geçilir, arka arkaya 10 pencere
+düşük seviyede kaldığında ise `sabit` plana dönülür. Plan değiştikten sonra en az 6 pencere boyunca yeni karar
+verilmez (minimum kontrol aralığı), trafik orta seviyedeyse de mevcut plan korunur.
 
-Plana geçiş ve plandan dönüş için farklı eşikler kullanılmıştır (hysteresis). Geçiş hızlıdır (2 pencere),
-dönüş ise yavaştır (10 pencere). Yoğunluk bir an düşüp tekrar yükseldiğinde plan sürekli değişip durmaz.
-Minimum kontrol aralığı da yeni planın etkisini göstermesine zaman tanır. Bir kavşakta trafik orta seviyedeyse
-mevcut plan korunur.
+Plana geçiş ve plandan dönüş için farklı eşikler kullanılması (hysteresis) bilinçli bir tercihtir: geçişin hızlı,
+dönüşün yavaş olması sayesinde yoğunluk bir an düşüp tekrar yükseldiğinde plan sürekli değişip durmaz. Minimum
+kontrol aralığı da yeni planın etkisini gösterebilmesi için zaman tanır.
 
 ### 5.3 Eşiklerin belirlenmesi
 
 Eşikler, sabit planla koşturulan üç senaryonun (3 seed) pencere bazlı kuyruk ve bekleme dağılımlarından
 seçilmiştir. Normal senaryoda en uzun kuyruk pencerelerin %90'ında 6 aracın, bekleme ise 35 sn'nin altında
-kalmıştır. Yoğunluk dönemlerinde K2'de kuyruk 8-12 araca, K1'de bekleme 44 sn ve üstüne çıkmıştır.
-Eşikler bu iki durumu ayıracak biçimde belirlenmiştir.
+kalırken, yoğunluk dönemlerinde K2'de kuyruk 8-12 araca, K1'de bekleme 44 sn ve üstüne çıkmıştır. Eşikler bu iki
+durumu birbirinden ayıracak biçimde belirlenmiştir.
 
 ### 5.4 Pencere uzunluğu
 
-Spark penceresi en az bir sinyal döngüsünü (90 sn) kapsamalıdır. Daha kısa bir pencere bazen döngünün kırmızı,
-bazen yeşil kısmına denk gelir ve bekleme değeri pencereden pencereye zıplar. Bu durumda "ardışık yüksek
-pencere" şartı oluşmaz. Nitekim ilk denemelerde kullanılan 10 sn'lik pencerede (5 kat hızda 50 simülasyon
-saniyesi) K1 hiç tetiklenmemiştir. Bu nedenle 20 sn'lik pencere ve 10 sn'lik kayma kullanılmıştır. Her pencere
-100 simülasyon saniyesini kapsar ve 10 sn'de bir (50 simülasyon saniyesi) güncellenir.
+Spark penceresinin en az bir sinyal döngüsünü (90 sn) kapsaması gerekir. Daha kısa bir pencere bazen döngünün
+kırmızı, bazen yeşil kısmına denk geldiğinden bekleme değeri pencereden pencereye zıplar ve "ardışık yüksek pencere"
+şartı oluşmaz. Nitekim ilk denemelerde kullanılan 10 sn'lik pencerede (5 kat hızda 50 simülasyon saniyesi) K1 hiç
+tetiklenmemiştir. Bu nedenle 20 sn'lik pencere ve 10 sn'lik kayma seçilmiştir; her pencere 100 simülasyon
+saniyesini kapsar ve 10 sn'de bir (50 simülasyon saniyesi) güncellenir.
 
 ## 6. Deneysel Tasarım
 
-| | |
-|---|---|
-| Senaryolar | Normal, talep artışı, kapasite azalması |
-| Kontrol | Sabit zamanlı (`sabit` plan) ve eşik tabanlı adaptif |
-| Seed | 1, 2, 3 |
-| Süre | 3600 simülasyon saniyesi |
-| Toplam | 3 × 2 × 3 = 18 koşu |
+Deneyler üç senaryo (normal, talep artışı, kapasite azalması), iki kontrol yaklaşımı (sabit zamanlı ve eşik tabanlı
+adaptif) ve üç seed (1, 2, 3) ile yürütülmüş, böylece her biri 3600 simülasyon saniyesi süren toplam 18 koşu
+yapılmıştır. Karşılaştırmanın adil olması için iki kontrol yaklaşımında ağ, route dosyaları, simülasyon süresi,
+seed ve başlangıç planı aynı tutulmuştur. Aynı seed aynı araç girişlerini ürettiğinden her senaryoda sabit ve
+adaptif koşular birebir aynı trafik talebiyle karşılaştırılmıştır. Sonuçlar seed'ler üzerinden ortalama ve standart
+sapma olarak verilmiş, yüzde iyileşme ise her seed için ayrı hesaplanıp ortalanmıştır (eşleştirilmiş karşılaştırma).
 
-Karşılaştırmanın adil olması için iki kontrol yaklaşımında ağ, route dosyaları, simülasyon süresi, seed ve
-başlangıç planı aynı tutulmuştur. Aynı seed aynı araç girişlerini ürettiği için, her senaryoda sabit ve adaptif
-koşular birebir aynı trafik talebiyle karşılaştırılmıştır. Sonuçlar seed'ler üzerinden ortalama ve standart sapma
-olarak verilmiştir. Yüzde iyileşme her seed için ayrı hesaplanıp ortalanmıştır (eşleştirilmiş karşılaştırma).
+Sabit zamanlı koşularda kontrol olmadığı için veri hattına ihtiyaç duyulmamış ve bu koşular simülasyonu beklemeden
+yürütmüştür. SUMO'nun ilerleyişi gerçek saatten bağımsız olduğundan bu durum sonucu değiştirmez; nitekim karar
+servisinin hiç plan değiştirmediği bir adaptif koşu (normal, seed 3) sabit koşuyla birebir aynı sonucu vermiştir.
 
-Sabit zamanlı koşularda kontrol olmadığı için veri hattına gerek yoktur. Bu koşular simülasyonu beklemeden
-yürütmüştür. SUMO'nun ilerleyişi gerçek saatten bağımsız olduğundan bu, sonucu değiştirmez. Nitekim karar
-servisinin hiç plan değiştirmediği bir adaptif koşu (normal, seed 3), sabit koşuyla birebir aynı sonucu vermiştir.
-
-Göstergeler, SUMO'nun her araç için yolculuk sonunda yazdığı `tripinfo` çıktısından hesaplanmıştır:
-
-| Gösterge | Tanım |
-|---|---|
-| Bekleme süresi | Araç başına, hızın 0.1 m/sn altında geçen toplam süre (sn) |
-| Kuyruk uzunluğu | K1-K3 şeritlerinde duran araç sayısı; şerit ve saniye ortalaması |
-| Seyahat süresi | Araç başına ağa giriş ile çıkış arasındaki süre (sn) |
-| Throughput | Koşu boyunca hedefine ulaşan araç sayısı (araç/saat) |
-| Ortalama hız | Araç başına yol uzunluğu / seyahat süresi (m/sn) |
-| Duruş sayısı | Araç başına durma sayısı |
-
-Kuyruk göstergesi boş şeritleri de içerdiği için küçük değerler alır (0.6–0.9 araç). Mutlak değerinden çok
-iki kontrol yaklaşımı arasındaki fark anlamlıdır.
+Göstergeler, SUMO'nun her araç için yolculuk sonunda yazdığı `tripinfo` çıktısından hesaplanmıştır. Bekleme süresi
+bir aracın hızının 0.1 m/sn'nin altında kaldığı toplam süredir; seyahat süresi aracın ağa girişi ile çıkışı arasında
+geçen süreyi, duruş sayısı ise aracın kaç kez durduğunu gösterir. Ortalama hız her araç için yol uzunluğunun
+seyahat süresine bölünmesiyle bulunur. Throughput koşu boyunca hedefine ulaşan araç sayısıdır ve koşular bir saat
+sürdüğü için doğrudan araç/saat olarak okunabilir. Kuyruk uzunluğu ise K1-K3 şeritlerinde duran araç sayısının
+şeritler ve saniyeler üzerinden ortalamasıdır. Bu gösterge boş şeritleri de içerdiğinden küçük değerler alır
+(0.6–0.9 araç); bu yüzden mutlak değerinden çok iki kontrol yaklaşımı arasındaki fark anlamlıdır.
 
 ## 7. Sonuçlar
 
@@ -475,17 +420,11 @@ pozitif değer daha iyi demektir.
 
 ### 7.2 Kontrol kararları
 
-18 koşunun 9'u adaptiftir ve bu koşularda toplam 44 plan değişikliği uygulanmıştır:
-
-| Senaryo | Plan değişikliği (3 koşu toplamı) | `ana_yol` planına geçiş |
-|---|---:|---:|
-| Normal | 7 | 4 |
-| Talep artışı | 17 | 9 |
-| Kapasite azalması | 20 | 10 |
-
-Kararların 24'ü K1'de, 20'si K2'de verilmiş, K3 hiç plan değiştirmemiştir. K3, ana akışın K1 ve K2'de
-düzenlenmiş hâlini aldığı için eşiklere ulaşmamıştır. Normal senaryoda kararlar az ve kısa sürelidir. Bir koşuda
-(seed 3) hiç karar verilmemiştir.
+18 koşunun 9'u adaptif olup bu koşularda toplam 44 plan değişikliği uygulanmıştır. Değişikliklerin 7'si normal,
+17'si talep artışı, 20'si kapasite azalması senaryosunun üç koşusunda gerçekleşmiş; bunların sırasıyla 4'ü, 9'u ve
+10'u `ana_yol` planına geçiş, geri kalanı ise `sabit` plana dönüş kararıdır. Kararların 24'ü K1'de, 20'si K2'de verilmiş, K3
+ise hiç plan değiştirmemiştir. Ana akış K3'e K1 ve K2'de düzenlenmiş olarak geldiği için bu kavşakta göstergeler
+eşiklerin altında kalmıştır. Normal senaryoda kararlar az ve kısa süreli olmuş, seed 3 koşusunda ise hiç karar verilmemiştir.
 
 ![Şekil 6. Bir adaptif koşuda plan değişiklikleri](sekiller/karar_zaman_cizelgesi.png)
 
@@ -496,7 +435,7 @@ yoğunluk sırasında bir kez geri dönüp tekrar `ana_yol` planına geçilmişt
 ### 7.3 Sistem performansı
 
 Uçtan uca gecikme, bir kararın dayandığı son şerit kaydının SUMO'da üretildiği an ile kararın SUMO'da
-uygulandığı an arasındaki süredir. 9 adaptif koşudaki 44 kararda ölçülmüştür:
+uygulandığı an arasındaki süre olarak tanımlanmış ve 9 adaptif koşudaki 44 kararda ölçülmüştür:
 
 | Aşama | Ortalama süre |
 |---|---:|
@@ -505,15 +444,15 @@ uygulandığı an arasındaki süredir. 9 adaptif koşudaki 44 kararda ölçülm
 | Karar → SUMO'da uygulanma | 0.18 sn |
 | **Toplam (uçtan uca)** | **15.60 sn** (en az 15.41, en çok 15.61, p95 15.61) |
 
-Gecikmenin neredeyse tamamı Spark'tan gelir. Spark bir pencerenin sonucunu ancak pencere kapanıp watermark
-süresi geçtikten sonra yayınlar. Karar ve uygulama birlikte yarım saniyenin altındadır. 5 kat hızda 15.6 sn,
-yaklaşık 78 simülasyon saniyesine, yani bir sinyal döngüsünden biraz daha kısa bir süreye karşılık gelir.
+Gecikmenin neredeyse tamamı Spark'tan kaynaklanmaktadır, çünkü Spark bir pencerenin sonucunu ancak pencere kapanıp
+watermark süresi geçtikten sonra yayınlar. Karar ve uygulama ise birlikte yarım saniyenin altında kalmıştır.
+5 kat hızda 15.6 sn yaklaşık 78 simülasyon saniyesine, yani bir sinyal döngüsünden biraz daha kısa bir süreye
+karşılık gelir.
 
-**İşlenen kayıt/saniye ve veri akışının sürekliliği.** Veri hattının yükü ve sürekliliği, projenin
-`docker compose up` ile deneylerin yapıldığı bilgisayardan farklı ikinci bir bilgisayarda (Docker'a ayrılan bellek
-7.7 GB) çalıştırılıp talep artışı
-senaryosunun adaptif modda (seed 1) koşturulmasıyla ölçülmüştür. Ölçümler `analysis/pipeline_report.py` ile
-ClickHouse'taki `pipeline_stats` ve `traffic_metrics` tablolarından alınmıştır.
+Veri hattının yükü ve sürekliliği, projenin `docker compose up` ile deneylerin yapıldığı bilgisayardan farklı
+ikinci bir bilgisayarda (Docker'a ayrılan bellek 7.7 GB) çalıştırılıp talep artışı senaryosunun adaptif modda
+(seed 1) koşturulmasıyla ayrıca ölçülmüştür. Ölçümler `analysis/pipeline_report.py` ile ClickHouse'taki
+`pipeline_stats` ve `traffic_metrics` tablolarından alınmıştır.
 
 | Gösterge | Değer |
 |---|---:|
@@ -527,16 +466,16 @@ ClickHouse'taki `pipeline_stats` ve `traffic_metrics` tablolarından alınmışt
 | Spark gecikmesi, ortalama (p95) | 15.38 sn (15.45 sn) |
 | Uçtan uca gecikme, ortalama (6 karar) | 15.82 sn |
 
-Spark'a giren veri hızı, producer'ın ürettiği hızla (15 şerit × saniyede 5 simülasyon adımı = 75 kayıt/sn) aynıdır.
-Yani kayıtlar Kafka'da birikmeden işlenmiştir. Spark'ın işleme hızı, bir mikro-gruptaki kayıt sayısının o grubun
-işlenme süresine bölünmesiyle bulunur ve sistemin kapasitesini gösterir. Ortalama işleme hızı gelen veri hızının
-yaklaşık 9 katıdır. Bu, simülasyon hızı ya da şerit sayısı birkaç kat artırılsa bile tek konteynerdeki Spark'ın
+Spark'a giren veri hızı, producer'ın ürettiği hızla (15 şerit × saniyede 5 simülasyon adımı = 75 kayıt/sn) aynıdır;
+yani kayıtlar Kafka'da birikmeden işlenmiştir. Spark'ın işleme hızı bir mikro-gruptaki kayıt sayısının o grubun
+işlenme süresine bölünmesiyle bulunur ve sistemin kapasitesini gösterir. Ortalama işleme hızının gelen veri hızının
+yaklaşık 9 katı olması, simülasyon hızı ya da şerit sayısı birkaç kat artırılsa bile tek konteynerdeki Spark'ın
 yeterli olacağını göstermektedir.
 
 Akışın sürekliliği pencere kayıtlarından kontrol edilmiştir. Her kavşakta pencereler 10 sn arayla kesintisiz
-üretilmiştir. Tam pencerelerin hepsinde kayıt sayısı beklenen değerdedir: K1'de 300 (3 şerit × 100 simülasyon
-saniyesi), K2 ve K3'te 600 (6 şerit × 100). Daha az kayıt içeren pencereler yalnızca koşunun başındaki ve sonundaki
-kayan pencerelerdir. Bu pencereler koşu süresinin dışına taşar. Ölçülen gecikmeler 18 koşuluk deneydeki değerlerle
+üretilmiş ve tam pencerelerin hepsinde kayıt sayısı beklenen değerde çıkmıştır: K1'de 300 (3 şerit × 100
+simülasyon saniyesi), K2 ve K3'te 600 (6 şerit × 100). Daha az kayıt içeren pencereler yalnızca koşunun başında ve
+sonunda, koşu süresinin dışına taşan kayan pencerelerdir. Ölçülen gecikmeler de 18 koşuluk deneydeki değerlerle
 (15.17 sn ve 15.60 sn) uyumludur.
 
 Bu ölçüm sırasında bir sorun da fark edilmiştir. İmajlar yeniden derlendiği için Spark'ın sorguyu başlatması 92 sn
@@ -549,31 +488,37 @@ dönem bozulma başlamadan önceki ısınma dönemindedir ve Tablo 1'deki trafik
 
 ## 8. Tartışma
 
-**Adaptif kontrol ne zaman fayda sağlıyor?** En büyük iyileşme talep artışı senaryosundadır. Ana hattaki talep
-sabit planın ana yola verdiği kapasiteyi aştığında, `ana_yol` planına geçmek bekleme süresini üçte bire, duruş
-sayısını yarıya indirmiştir. Sabit planda kuyruk ağa yayıldığı için hedefe ulaşan araç sayısı da düşmekte, adaptif
-kontrolde ise %5 artmaktadır. Kapasite azalmasında da K2'deki darboğazın önündeki kuyruk daha hızlı eridiği için
-belirgin bir iyileşme vardır. Bu senaryoda toplam talep aynı kaldığı için throughput değişmemiştir.
+### 8.1 Adaptif kontrolün etkisi
 
-**Normal trafikte müdahale etmiyor.** Normal senaryoda göstergeler çoğunlukla düşük ve orta seviyede kalmış,
-yalnızca kısa dalgalanmalarda birkaç karar verilmiştir. Sonuçlar sabit plana çok yakındır ve hiçbir senaryoda
-hiçbir gösterge kötüleşmemiştir. Hysteresis ve minimum kontrol aralığı, gereksiz plan geçişlerini sınırlamıştır.
+En büyük iyileşme talep artışı senaryosunda elde edilmiştir. Ana hattaki talep sabit planın ana yola ayırdığı
+kapasiteyi aştığında `ana_yol` planına geçilmesi, bekleme süresini yaklaşık üçte bire, duruş sayısını ise yarıya
+indirmiştir. Sabit planda kuyruk ağa yayıldığından hedefine ulaşan araç sayısı da düşük kalırken adaptif kontrolde
+bu sayı %5 artmıştır. Kapasite azalmasında da K2'deki darboğazın önünde biriken kuyruk daha hızlı eridiği için
+belirgin bir iyileşme görülmüş, ancak bu senaryoda toplam talep değişmediğinden throughput aynı kalmıştır.
 
-**Sınırlamalar.**
+Normal senaryoda ise göstergeler çoğunlukla düşük ve orta seviyede seyretmiş, yalnızca kısa dalgalanmalarda birkaç
+karar verilmiştir. Hysteresis ve minimum kontrol aralığı gereksiz plan geçişlerini sınırladığından sonuçlar sabit
+plana çok yakın çıkmış ve hiçbir senaryoda hiçbir gösterge sabit zamanlı kontrolün gerisine düşmemiştir.
 
-- Karar yalnızca iki önceden tanımlı plan arasında verilir. Yan yolda yoğunluk olduğunda ona öncelik veren bir
-  plan yoktur. Bu yüzden yan yolda oluşan bozulmalarda kontrolün yapabileceği sınırlıdır.
-- Yalnızca K1-K3 kontrol edilir. Darboğaz kontrol edilmeyen bir kavşakta oluşursa, ilk denenen yan yol
-  senaryosunda olduğu gibi, plan değişikliği etkisiz kalır.
-- Kavşaklar birbirinden bağımsız karar verir. Yeşil dalga (koordinasyon) uygulanmamıştır.
-- Eşikler bu ağ ve bu talep düzeyleri için veriden seçilmiştir. Başka bir ağda yeniden ayarlanmaları gerekir.
-  Eşiklerin ortam değişkeni olması bunu kolaylaştırır.
-- Talep sentetiktir. Gerçek sayım verisiyle doğrulanmamıştır.
-- 15.6 sn'lik gecikme yaklaşık bir sinyal döngüsüdür. Daha kısa bir pencere gecikmeyi azaltır, ama döngüden
-  kısa pencerelerde ölçüm kararsızlaşır (Bölüm 5.4). Gecikme ile ölçüm kararlılığı arasında bir denge vardır.
+### 8.2 Sınırlamalar ve olası geliştirmeler
 
-**Olası geliştirmeler.** Yan yol öncelikli üçüncü bir plan, komşu kavşakların durumunu da dikkate alan
-koordineli kararlar ve eşiklerin farklı talep düzeylerinde duyarlılık analiziyle seçilmesi.
+Sistemin en belirgin sınırlaması kararın yalnızca iki önceden tanımlı plan arasında verilmesidir. Yan yola
+öncelik veren bir plan bulunmadığından, yan yolda oluşan bozulmalarda kontrolün yapabileceği sınırlı kalmaktadır.
+Benzer şekilde yalnızca K1-K3 kontrol edildiği için darboğaz kontrol edilmeyen bir kavşakta oluştuğunda, ilk
+denenen yan yol senaryosunda görüldüğü gibi plan değişikliği etkisiz kalır. Kavşaklar birbirinden bağımsız karar
+verdiğinden yeşil dalga gibi bir koordinasyon da uygulanmamıştır.
+
+Eşikler bu ağ ve bu talep düzeyleri için veriden seçilmiştir; başka bir ağda yeniden ayarlanmaları gerekecektir,
+ancak ortam değişkeni olarak tanımlanmış olmaları bu işi kolaylaştırmaktadır. Talebin sentetik olması ve gerçek
+sayım verisiyle doğrulanmamış olması da sonuçların genellenmesini sınırlar. Son olarak 15.6 sn'lik gecikme
+yaklaşık bir sinyal döngüsüne karşılık gelmektedir. Daha kısa bir pencere bu gecikmeyi azaltabilir; fakat döngüden
+kısa pencerelerde ölçümün kararsızlaştığı Bölüm 5.4'te görülmüştür. Dolayısıyla gecikme ile ölçüm kararlılığı
+arasında bir denge gözetilmesi gerekir.
+
+Bu sınırlamalar gelecekteki çalışmalar için de yön göstermektedir. Yan yol öncelikli üçüncü bir planın eklenmesi,
+komşu kavşakların durumunu da dikkate alan koordineli kararlar ve eşiklerin farklı talep düzeylerinde yapılacak bir
+duyarlılık analiziyle seçilmesi, sistemin farklı yoğunluk ve arıza durumlarında da etkili çalışmasını
+sağlayabilir.
 
 ## 9. Kullanılan Araçlar, Veri Kaynakları ve Kütüphaneler
 
@@ -591,5 +536,4 @@ koordineli kararlar ve eşiklerin farklı talep düzeylerinde duyarlılık anali
 | clickhouse-connect | 1.14.0 | ClickHouse istemcisi |
 | pandas, matplotlib | 3.1.2, 3.11.2 | Sonuç analizi ve grafikler |
 
-Gerçek trafik sayım verisi kullanılmamıştır. Trafik talebi Bölüm 3.2'de anlatıldığı gibi sentetik olarak
-üretilmiştir.
+Gerçek trafik sayım verisi kullanılmamış, trafik talebi Bölüm 3.2'de anlatıldığı gibi sentetik olarak üretilmiştir.
