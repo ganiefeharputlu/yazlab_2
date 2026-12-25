@@ -560,6 +560,7 @@ yalnızca kısa dalgalanmalarda birkaç karar verilmiştir. Sonuçlar sabit plan
 hiçbir gösterge kötüleşmemiştir. Hysteresis ve minimum kontrol aralığı, gereksiz plan geçişlerini sınırlamıştır.
 
 **Sınırlamalar.**
+
 - Karar yalnızca iki önceden tanımlı plan arasında verilir. Yan yolda yoğunluk olduğunda ona öncelik veren bir
   plan yoktur. Bu yüzden yan yolda oluşan bozulmalarda kontrolün yapabileceği sınırlıdır.
 - Yalnızca K1-K3 kontrol edilir. Darboğaz kontrol edilmeyen bir kavşakta oluşursa, ilk denenen yan yol
